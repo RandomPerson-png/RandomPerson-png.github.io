@@ -1,0 +1,2123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiClassic — SAT Literature & Vocabulary Studio</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Playfair Display, Lora, and Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF8F5',
+            parchment: '#F2ECE1',
+            ink: '#1E242B',
+            muted: '#5C646D',
+            burgundy: '#7A2E2E',
+            'burgundy-dark': '#5D2222',
+            'burgundy-light': '#9A4444',
+            forest: '#2D6A4F',
+            'forest-light': '#E6F2EC',
+            gold: '#C9A227',
+            'gold-soft': '#FBF3D9',
+          },
+          fontFamily: {
+            display: ['"Playfair Display"', 'Georgia', 'serif'],
+            serif: ['"Lora"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #FAF8F5;
+      color: #1E242B;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .vocab-highlight {
+      background-color: rgba(201, 162, 39, 0.22);
+      border-bottom: 2px solid #C9A227;
+      padding: 0 3px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+      font-weight: 500;
+      color: #1E242B;
+    }
+    .vocab-highlight:hover,
+    .vocab-highlight.active {
+      background-color: rgba(45, 106, 79, 0.18);
+      border-bottom-color: #2D6A4F;
+      color: #1B4332;
+    }
+    .vocab-highlight.mastered {
+      background-color: rgba(45, 106, 79, 0.14);
+      border-bottom-color: #2D6A4F;
+    }
+
+    .book-spine {
+      box-shadow: inset 6px 0 12px rgba(0, 0, 0, 0.18), 0 8px 20px rgba(30, 36, 43, 0.08);
+    }
+
+    .flip-card {
+      perspective: 1000px;
+    }
+    .flip-card-inner {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      position: relative;
+    }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-card-front,
+    .flip-card-back {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-card-back {
+      transform: rotateY(180deg);
+      position: absolute;
+      inset: 0;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.28s ease-out forwards;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #F2ECE1; }
+    ::-webkit-scrollbar-thumb { background: #C9BFA9; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #A99E85; }
+
+    .popover-shadow {
+      box-shadow: 0 14px 36px rgba(30, 36, 43, 0.18), 0 0 0 1px rgba(122, 46, 46, 0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Mastery Progress Bar -->
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur-md border-b border-parchment shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <button id="brandBtn" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-9 h-9 rounded-lg bg-burgundy text-paper flex items-center justify-center shadow-sm group-hover:bg-burgundy-dark transition">
+            <i class="fa-solid fa-book-open text-sm"></i>
+          </div>
+          <div>
+            <div class="font-display font-bold text-lg sm:text-xl leading-none tracking-tight text-ink">LexiClassic</div>
+            <div class="text-[11px] font-medium text-muted tracking-wide uppercase mt-0.5 hidden sm:block">SAT Literature &amp; Vocab Studio</div>
+          </div>
+        </button>
+
+        <!-- Primary Nav -->
+        <nav class="flex items-center gap-1 sm:gap-2">
+          <button data-nav="library" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+            <i class="fa-solid fa-books text-xs"></i>
+            <span class="hidden sm:inline">Library</span>
+          </button>
+          <button data-nav="review" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 relative">
+            <i class="fa-solid fa-rotate text-xs"></i>
+            <span class="hidden sm:inline">Review Queue</span>
+            <span id="reviewBadge" class="hidden absolute -top-1 -right-1 sm:static sm:ml-0.5 min-w-[20px] h-5 px-1.5 rounded-full bg-burgundy text-paper text-[11px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button data-nav="games" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+            <i class="fa-solid fa-gamepad text-xs"></i>
+            <span class="hidden sm:inline">Games</span>
+          </button>
+          <button data-nav="dashboard" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-xs"></i>
+            <span class="hidden sm:inline">Dashboard</span>
+          </button>
+        </nav>
+
+        <!-- Streak, Mastery & Account -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div class="hidden md:flex items-center gap-2 bg-parchment/80 px-3 py-1.5 rounded-full border border-[#E4DCCD]">
+            <i class="fa-solid fa-fire text-amber-600 text-xs"></i>
+            <span id="headerStreak" class="text-xs font-semibold text-ink">1 Day</span>
+          </div>
+          <div class="flex items-center gap-2 bg-forest-light/80 px-3 py-1.5 rounded-full border border-forest/20">
+            <i class="fa-solid fa-award text-forest text-xs"></i>
+            <span id="headerMasteryText" class="text-xs font-semibold text-forest">0 / 0</span>
+          </div>
+          <button id="headerAuthBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-burgundy text-paper hover:bg-burgundy-dark text-xs font-semibold transition shadow-sm">
+            <i class="fa-solid fa-user text-[11px]"></i>
+            <span id="headerAuthLabel" class="hidden sm:inline">Sign In</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="w-full h-1 bg-parchment">
+      <div id="globalProgressBar" class="h-full bg-gradient-to-r from-burgundy via-gold to-forest transition-all duration-500" style="width: 0%;"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div id="appView" class="animate-fade-up"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-parchment bg-paper/70 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+      <p>LexiClassic — Curated classic literature adapted for SAT reading comprehension &amp; vocabulary mastery.</p>
+      <p>Accounts &amp; progress sync automatically via cloud or local browser storage.</p>
+    </div>
+  </footer>
+
+  <!-- Interactive Vocab Popover -->
+  <div id="vocabPopover" class="hidden fixed z-50 w-80 max-w-[calc(100vw-24px)] bg-forest-light rounded-xl popover-shadow border-2 border-forest/40 p-4 transition-opacity">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h4 id="popWord" class="font-display font-bold text-lg text-forest"></h4>
+        <span id="popPos" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white text-forest border border-forest/20"></span>
+      </div>
+      <button id="closePopoverBtn" class="text-forest/70 hover:text-forest p-1 rounded-md" aria-label="Close definition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <p id="popDef" class="text-sm text-ink mt-2 leading-relaxed"></p>
+    <div class="mt-3 p-2.5 rounded-lg bg-white border border-forest/20">
+      <div class="text-[10px] font-semibold uppercase tracking-wider text-forest mb-1">Example Usage</div>
+      <p id="popExample" class="text-xs italic font-serif text-ink/90 leading-relaxed"></p>
+    </div>
+    <div class="mt-3 flex items-center justify-between">
+      <span id="popStatus" class="text-[11px] font-medium"></span>
+      <button id="popToggleReviewBtn" class="text-[11px] font-semibold text-forest hover:underline"></button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-ink text-paper px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm animate-fade-up">
+    <i id="toastIcon" class="fa-solid fa-circle-check text-gold"></i>
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-ink/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-paper rounded-2xl border border-[#E1D6C4] shadow-2xl w-full max-w-md overflow-hidden animate-fade-up">
+      <div class="bg-gradient-to-br from-burgundy to-burgundy-dark text-paper p-6 relative">
+        <button id="closeAuthModalBtn" class="absolute top-4 right-4 text-paper/75 hover:text-white p-1" aria-label="Close">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+        <div class="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-gold mb-1">
+          <i class="fa-solid fa-feather-pointed"></i> LexiClassic Account
+        </div>
+        <h2 id="authModalTitle" class="font-display font-bold text-2xl">Welcome Back</h2>
+        <p class="text-xs text-paper/85 mt-1">Create an account or sign in to keep your mastered words, review queue, and summaries forever.</p>
+      </div>
+
+      <div class="flex border-b border-parchment bg-parchment/40">
+        <button id="authTabSignIn" class="flex-1 py-3 text-sm font-semibold border-b-2 border-burgundy text-burgundy transition">Sign In</button>
+        <button id="authTabSignUp" class="flex-1 py-3 text-sm font-semibold border-b-2 border-transparent text-muted hover:text-ink transition">Create Account</button>
+      </div>
+
+      <form id="authForm" class="p-6 space-y-4">
+        <div id="authNameWrap" class="hidden">
+          <label for="authNameInput" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Display Name</label>
+          <input id="authNameInput" type="text" placeholder="e.g., Eleanor Vance" class="w-full rounded-xl border border-parchment bg-white px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy" />
+        </div>
+        <div>
+          <label for="authEmailInput" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Email Address</label>
+          <input id="authEmailInput" type="email" required placeholder="you@example.com" class="w-full rounded-xl border border-parchment bg-white px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy" />
+        </div>
+        <div>
+          <label for="authPasswordInput" class="block text-xs font-semibold uppercase tracking-wider text-muted mb-1">Password</label>
+          <input id="authPasswordInput" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full rounded-xl border border-parchment bg-white px-4 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy" />
+        </div>
+
+        <div id="authErrorBox" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs leading-relaxed"></div>
+
+        <button id="authSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm flex items-center justify-center gap-2">
+          <span>Sign In</span>
+        </button>
+
+        <div class="text-center pt-1">
+          <button id="continueGuestBtn" type="button" class="text-xs font-medium text-muted hover:text-ink underline">Continue as Guest</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase Module Bridge -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      updateProfile,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'lexiclassic-default';
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      try {
+        const config = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        fbApp = initializeApp(config);
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+      } catch (e) {
+        console.warn('Firebase init fallback to local multi-account registry:', e);
+      }
+    }
+
+    window.LexiFirebase = {
+      available: !!(fbAuth && fbDb),
+      appId,
+      auth: fbAuth,
+      db: fbDb,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      updateProfile,
+      onAuthStateChanged,
+      doc,
+      getDoc,
+      setDoc
+    };
+
+    if (typeof window.__onLexiFirebaseReady === 'function') {
+      window.__onLexiFirebaseReady();
+    }
+  </script>
+
+  <script>
+    /*************************************************************************
+     * 1. CURATED CLASSIC LITERATURE & SAT VOCABULARY DATASET
+     *************************************************************************/
+    const LIBRARY_DATA = [
+      {
+        id: 'iliad',
+        title: 'The Iliad',
+        author: 'Homer',
+        year: 'c. 8th Century BCE',
+        gradient: 'from-[#7A2E2E] to-[#4A1A1A]',
+        description: 'Explore the epic clash between Achilles and Agamemnon, the heroism of Hector, and the poignant plea of King Priam in this foundational work of Western literature.',
+        chapters: [
+          {
+            id: 'iliad-1',
+            number: 1,
+            title: 'The Rage of Achilles',
+            summaryHint: 'Summarize the quarrel between Achilles and Agamemnon and how it affects the Greek army.',
+            text: `In the tenth year of the Trojan War, a devastating plague swept through the Greek camp because King Agamemnon had refused to return a captive maiden to her father, a priest of Apollo. Agamemnon's {hubris} blinded him to the suffering of his own men until the seer Calchas revealed the divine cause of the pestilence. When pressured to yield the maiden, Agamemnon displayed an {imperious} temper, demanding Achilles's own prize, Briseis, as compensation.\n\nOutraged by this public slight, the great warrior Achilles vowed to withdraw from the battlefield. Though his fury was fierce and {implacable}, the aged counselor Nestor attempted to {ameliorate} the quarrel with measured words, urging both leaders to remember their shared duty. Yet pride prevailed over reason. With {obdurate} resolve, Achilles retreated to his ships, leaving the Greek host demoralized and vulnerable before the walls of Troy.`,
+            vocab: [
+              { word: 'hubris', pos: 'noun', def: 'Excessive pride or self-confidence, often leading to downfall in Greek tragedy.', example: 'The general’s hubris prevented him from heeding his scouts’ warnings about the ambush.' },
+              { word: 'imperious', pos: 'adjective', def: 'Assuming power or authority without justification; arrogant and domineering.', example: 'With an imperious wave of his hand, the monarch silenced the entire council chamber.' },
+              { word: 'implacable', pos: 'adjective', def: 'Unable to be placated, calmed, or appeased; relentless.', example: 'Her implacable determination carried her through years of difficult research.' },
+              { word: 'ameliorate', pos: 'verb', def: 'To make something bad or unsatisfactory better; to improve.', example: 'The mediator proposed a compromise to ameliorate tensions between the two rivals.' },
+              { word: 'obdurate', pos: 'adjective', def: 'Stubbornly refusing to change one’s opinion or course of action.', example: 'Despite persuasive evidence, the committee remained obdurate in its original ruling.' }
+            ]
+          },
+          {
+            id: 'iliad-2',
+            number: 2,
+            title: 'Hector and Andromache',
+            summaryHint: 'Describe Hector’s farewell to his wife and why he chooses to return to battle.',
+            text: `Before rejoining the perilous fray outside Troy's gates, Hector sought his wife, Andromache, and their infant son upon the city ramparts. Andromache begged him with tears to fight defensively from the walls, warning that his death would leave her a widow and their child an orphan. Her grief was {poignant}, piercing even the stoutest warrior's heart.\n\nHector acknowledged the {precarious} fate awaiting Troy, yet he could not shrink from his obligation to defend his people and uphold his honor. Even in the midst of grim {foreboding}, he smiled gently as his baby son recoiled in terror from the horsehair plume nodding atop his bronze helmet. Setting the helmet aside, Hector prayed that his boy might grow to surpass him in courage. His {stalwart} devotion to duty contrasted sharply with the bitter discord among the Greeks, demonstrating a {magnanimous} nobility that defined his heroism.`,
+            vocab: [
+              { word: 'poignant', pos: 'adjective', def: 'Evoking a keen sense of sadness or regret; deeply touching.', example: 'The novelist ended the chapter with a poignant scene of two friends parting forever.' },
+              { word: 'precarious', pos: 'adjective', def: 'Not securely held or in position; dangerously likely to fall or collapse.', example: 'After the storm washed out the bridge, the hikers found themselves in a precarious situation.' },
+              { word: 'foreboding', pos: 'noun', def: 'A feeling that something bad will happen; fearful apprehension.', example: 'As the dark clouds gathered over the harbor, a sense of foreboding settled over the crew.' },
+              { word: 'stalwart', pos: 'adjective', def: 'Loyal, reliable, and hardworking; strong and resolute.', example: 'She remained a stalwart defender of free speech throughout her long career.' },
+              { word: 'magnanimous', pos: 'adjective', def: 'Generous or forgiving, especially toward a rival or less powerful person.', example: 'In a magnanimous gesture, the champion praised her opponent’s skillful play.' }
+            ]
+          },
+          {
+            id: 'iliad-3',
+            number: 3,
+            title: 'Priam’s Plea to Achilles',
+            summaryHint: 'Explain how King Priam convinces Achilles to return Hector’s body.',
+            text: `Under cover of darkness, the aged Trojan King Priam slipped into the Greek camp to ransom the body of his slain son, Hector. Entering Achilles's tent, Priam fell to his knees and kissed the very hands that had killed his children. Such {audacious} courage stunned Achilles, who had been consumed by grief since the death of his beloved companion, Patroclus.\n\nPriam urged Achilles to think of his own aging father back in Greece, evoking a wave of shared sorrow that temporarily dissolved their {acrimony}. In that quiet tent, the two bitter enemies wept together, acknowledging the {ephemeral} nature of mortal glory and the inescapable suffering woven into human life. Moved to compassion, Achilles ordered Hector's body washed and anointed before releasing it to Priam, granting Troy a brief truce. Through this {cathartic} encounter, the epic achieves a rare moment of {solace} amid the horrors of war.`,
+            vocab: [
+              { word: 'audacious', pos: 'adjective', def: 'Showing a willingness to take surprisingly bold risks; fearless.', example: 'The explorer launched an audacious expedition across the uncharted desert.' },
+              { word: 'acrimony', pos: 'noun', def: 'Bitterness or ill feeling in speech, behavior, or relations.', example: 'The lengthy lawsuit ended with deep acrimony between the former business partners.' },
+              { word: 'ephemeral', pos: 'adjective', def: 'Lasting for a very short time; fleeting.', example: 'Cherry blossoms are prized for their ephemeral beauty each spring.' },
+              { word: 'cathartic', pos: 'adjective', def: 'Providing psychological relief through the open expression of strong emotions.', example: 'Writing in her journal proved to be a cathartic way to process the difficult year.' },
+              { word: 'solace', pos: 'noun', def: 'Comfort or consolation in a time of distress or sadness.', example: 'After hearing the sad news, he found solace in listening to classical music.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'monte-cristo',
+        title: 'The Count of Monte Cristo',
+        author: 'Alexandre Dumas',
+        year: '1844',
+        gradient: 'from-[#1F3B5C] to-[#112236]',
+        description: 'Follow Edmond Dantès from his unjust imprisonment in the Château d’If to his dazzling rebirth as the enigmatic Count of Monte Cristo.',
+        chapters: [
+          {
+            id: 'mc-1',
+            number: 1,
+            title: 'The Betrayal in Marseille',
+            summaryHint: 'Summarize how jealousy and ambition lead to Edmond Dantès’s unjust arrest.',
+            text: `Young Edmond Dantès returned to Marseille triumphantly, promoted to captain of the merchant ship Pharaon and eager to marry his beloved Mercédès. Yet his sudden good fortune ignited bitter envy among men he considered companions. Fernand Mondego coveted Mercédès, while Danglars resented Edmond's rapid rise to command. Working in {clandestine} collusion, they forged an anonymous letter accusing Dantès of being a Bonapartist agent.\n\nWhen the letter reached the ambitious deputy crown prosecutor, Gérard de Villefort, the young magistrate initially saw through the {spurious} accusation. However, upon discovering that the addressee was his own father, Villefort acted with ruthless {duplicity} to protect his political career. He ordered Dantès silenced forever in the grim island fortress of the Château d'If. Stripped of liberty without trial, Edmond fell into a {tenebrous} despair, victim of a {perfidious} plot woven by men smiling in the daylight.`,
+            vocab: [
+              { word: 'clandestine', pos: 'adjective', def: 'Kept secret or done secretively, especially because illicit.', example: 'The diplomats held a clandestine meeting at midnight to draft the treaty.' },
+              { word: 'spurious', pos: 'adjective', def: 'Not being what it purports to be; false or fake.', example: 'The historian quickly dismissed the spurious document as a modern forgery.' },
+              { word: 'duplicity', pos: 'noun', def: 'Deceitfulness; double-dealing in speech or action.', example: 'His duplicity was finally exposed when emails revealed he had promised both sides the same contract.' },
+              { word: 'tenebrous', pos: 'adjective', def: 'Dark, shadowy, or obscure; gloomy.', example: 'They descended into the tenebrous corridors beneath the old castle.' },
+              { word: 'perfidious', pos: 'adjective', def: 'Deceitful and untrustworthy; treacherous.', example: 'The perfidious advisor betrayed the king’s battle plans to the invading army.' }
+            ]
+          },
+          {
+            id: 'mc-2',
+            number: 2,
+            title: 'The Abbé Faria',
+            summaryHint: 'Describe how Abbé Faria transforms Edmond Dantès inside the Château d’If.',
+            text: `After years of isolation in his damp dungeon, Dantès heard a faint scraping sound behind his cell wall. It was the Abbé Faria, a brilliant Italian scholar who had miscalculated his escape tunnel. Rather than despair, the Abbé turned their imprisonment into an extraordinary academy. With {erudite} mastery of history, languages, economics, and science, he mentored Edmond, transforming the naive sailor into a formidable intellect.\n\nJust as crucially, Faria deduced the exact conspiracy that had destroyed Edmond's youth. His {sagacious} reasoning lifted the veil from Dantès's eyes, replacing blind confusion with icy clarity. Before dying, Faria revealed the secret of a fabulous fortune buried on the island of Monte Cristo, urging Edmond to use it with {prudence}. When Dantès finally escaped by taking the place of the deceased Abbé's burial shroud, he emerged not as a broken captive, but as a man forged by {unrelenting} discipline and {inexorable} purpose.`,
+            vocab: [
+              { word: 'erudite', pos: 'adjective', def: 'Having or showing great knowledge or learning; scholarly.', example: 'The professor delivered an erudite lecture on Renaissance astronomy.' },
+              { word: 'sagacious', pos: 'adjective', def: 'Having or showing keen mental discernment and sound judgment; wise.', example: 'Her sagacious advice helped the startup avoid a costly expansion mistake.' },
+              { word: 'prudence', pos: 'noun', def: 'The quality of being cautious, sensible, and showing good judgment for the future.', example: 'Investors exercised prudence while awaiting the central bank’s announcement.' },
+              { word: 'unrelenting', pos: 'adjective', def: 'Not yielding in strength, severity, or determination; persistent.', example: 'The team’s unrelenting practice schedule paid off during the championship.' },
+              { word: 'inexorable', pos: 'adjective', def: 'Impossible to stop or prevent; relentless.', example: 'The inexorable advance of the glacier reshaped the entire valley.' }
+            ]
+          },
+          {
+            id: 'mc-3',
+            number: 3,
+            title: 'The Count in Parisian Society',
+            summaryHint: 'Analyze how the Count uses wealth and mystery to infiltrate the lives of his enemies.',
+            text: `Years later, a mysterious nobleman calling himself the Count of Monte Cristo dazzled Parisian high society. His {opulent} mansions, priceless artworks, and effortless mastery of six languages sparked endless speculation among the elite. Yet beneath his aristocratic polish lay a {calculating} observer who viewed himself as an instrument of Providence.\n\nEach of his betrayers now occupied a pinnacle of wealth and influence: Danglars was a powerful banker, Fernand a celebrated general and count, and Villefort the chief prosecutor of France. Moving among them with {imperturbable} calm, Monte Cristo quietly uncovered their buried scandals and exploited their greed. Unlike hotheaded avengers, he remained remarkably {fastidious}, ensuring that every financial ruin and public disgrace unfolded at the exact moment his targets believed themselves most secure. Only gradually did the Count confront the sobering moral question of whether mortal vengeance can truly claim {infallible} justice.`,
+            vocab: [
+              { word: 'opulent', pos: 'adjective', def: 'Ostentatiously rich and luxurious or lavish.', example: 'Guests marveled at the opulent ballroom lit by crystal chandeliers.' },
+              { word: 'calculating', pos: 'adjective', def: 'Acting in a scheming and ruthlessly determined way.', example: 'His calculating charm hid a desire to control every aspect of the negotiation.' },
+              { word: 'imperturbable', pos: 'adjective', def: 'Unable to be upset or excited; calm and composed.', example: 'Even during the technical crisis, the pilot remained imperturbable.' },
+              { word: 'fastidious', pos: 'adjective', def: 'Very attentive to and concerned about accuracy and detail.', example: 'The watchmaker was fastidious about calibrating each microscopic gear.' },
+              { word: 'infallible', pos: 'adjective', def: 'Incapable of making mistakes or being wrong.', example: 'No scientific model is infallible, which is why researchers continually test their theories.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'pride-prejudice',
+        title: 'Pride and Prejudice',
+        author: 'Jane Austen',
+        year: '1813',
+        gradient: 'from-[#4A5D4E] to-[#2B382E]',
+        description: 'Step into Regency England as Elizabeth Bennet and Fitzwilliam Darcy navigate family expectations, sharp irony, and personal growth.',
+        chapters: [
+          {
+            id: 'pp-1',
+            number: 1,
+            title: 'The Meryton Assembly',
+            summaryHint: 'Summarize the first impressions formed between Mr. Darcy and Elizabeth Bennet.',
+            text: `News that a wealthy young gentleman named Mr. Bingley had rented Netherfield Park sent the Bennet household into a flurry of excitement. At the Meryton assembly, Bingley charmed everyone with his {affable} manners and lively enthusiasm. By contrast, his friend Mr. Darcy initially drew admiration for his handsome figure and immense fortune, until his {supercilious} demeanor alienated the entire room.\n\nRefusing to dance with anyone outside his own circle, Darcy dismissed Elizabeth Bennet within her earshot as merely tolerable. Rather than weeping over the insult, Elizabeth greeted it with {alacrity} and amused wit, recounting the slight to her friends with sparkling irony. From that evening onward, Darcy's {aloof} posture solidified the neighborhood's judgment against him, while Elizabeth's sharp mind quietly refused to accept {disdainful} arrogance as proof of true distinction.`,
+            vocab: [
+              { word: 'affable', pos: 'adjective', def: 'Friendly, good-natured, and easy to talk to.', example: 'Our affable host greeted every visitor by name at the front door.' },
+              { word: 'supercilious', pos: 'adjective', def: 'Behaving or looking as though one thinks one is superior to others.', example: 'The critic’s supercilious tone annoyed readers who loved the film.' },
+              { word: 'alacrity', pos: 'noun', def: 'Brisk and cheerful readiness; eagerness.', example: 'She accepted the invitation to study abroad with alacrity.' },
+              { word: 'aloof', pos: 'adjective', def: 'Not friendly or forthcoming; cool and distant.', example: 'Although polite, the new neighbor remained aloof at the block party.' },
+              { word: 'disdainful', pos: 'adjective', def: 'Showing contempt or lack of respect.', example: 'He offered a disdainful glance toward the outdated blueprint.' }
+            ]
+          },
+          {
+            id: 'pp-2',
+            number: 2,
+            title: 'The First Proposal & The Letter',
+            summaryHint: 'Explain why Elizabeth rejects Darcy’s proposal and how his letter shifts her perspective.',
+            text: `When Mr. Darcy unexpectedly declared his love for Elizabeth, his confession was tangled with insulting remarks about her family's lower social standing. Stung by his candor, Elizabeth rejected him with scorching honesty, accusing him of ruining her sister Jane's happiness and mistreating Mr. Wickham. Darcy departed in shock, wounded that his proposal had met such {vehement} resistance.\n\nThe following morning, he placed a lengthy letter into her hands, explaining his motives with calm precision. As Elizabeth read his defense of separating Bingley from Jane and his account of Wickham's deceit, her initial anger gave way to painful self-examination. She realized that she had been {credulous} in trusting Wickham's charming flattery and blind to her own prejudice. The letter acted as an {irrefutable} mirror, forcing Elizabeth to confront her flawed judgment with {humility} and appreciate the {candid} integrity beneath Darcy's austere exterior.`,
+            vocab: [
+              { word: 'vehement', pos: 'adjective', def: 'Showing strong feeling; forceful, passionate, or intense.', example: 'The senator issued a vehement denial of the allegations.' },
+              { word: 'credulous', pos: 'adjective', def: 'Having or showing too great a readiness to believe things; gullible.', example: 'Credulous investors fell for the promise of guaranteed overnight returns.' },
+              { word: 'irrefutable', pos: 'adjective', def: 'Impossible to deny or disprove.', example: 'The lab presented irrefutable DNA evidence confirming the specimen’s origin.' },
+              { word: 'humility', pos: 'noun', def: 'A modest or low view of one’s own importance; freedom from arrogance.', example: 'He accepted the award with humility, crediting his mentors and teammates.' },
+              { word: 'candid', pos: 'adjective', def: 'Truthful and straightforward; frank.', example: 'I appreciate your candid feedback on the draft of my essay.' }
+            ]
+          },
+          {
+            id: 'pp-3',
+            number: 3,
+            title: 'Lady Catherine’s Confrontation',
+            summaryHint: 'Summarize Lady Catherine’s visit to Longbourn and how Elizabeth stands her ground.',
+            text: `Rumors of an impending engagement between Darcy and Elizabeth soon reached Darcy's formidable aunt, Lady Catherine de Bourgh. Storming unannounced into Longbourn, Lady Catherine demanded that Elizabeth promise never to accept her nephew's hand, citing family lineage and wealth as insurmountable barriers. Her {imperious} interrogation might have intimidated a timid young woman, yet Elizabeth remained admirably {resolute}.\n\nRefusing to be bullied into a false pledge, Elizabeth defended her independence as a gentleman's daughter and declared that she would act solely according to her own happiness. Lady Catherine's {haughty} fury only strengthened Elizabeth's resolve. Ironically, the older woman's {unsolicited} interference precipitated the very outcome she sought to prevent: upon hearing of Elizabeth's fearless refusal to rule him out, Darcy renewed his proposal with humbled affection and found {mutual} understanding at last.`,
+            vocab: [
+              { word: 'resolute', pos: 'adjective', def: 'Admirably purposeful, determined, and unwavering.', example: 'The community stayed resolute in rebuilding the library after the flood.' },
+              { word: 'haughty', pos: 'adjective', def: 'Arrogantly superior and disdainful.', example: 'The butler’s haughty tone made the young guests feel unwelcome.' },
+              { word: 'unsolicited', pos: 'adjective', def: 'Not asked for; given or done voluntarily without request.', example: 'She politely ignored the unsolicited advice about how to run her bakery.' },
+              { word: 'mutual', pos: 'adjective', def: 'Experienced or done by each of two or more parties toward the other.', example: 'A successful partnership is built on mutual respect and clear communication.' },
+              { word: 'precipitate', pos: 'verb', def: 'To cause an event or situation, typically bad or sudden, to happen sooner than expected.', example: 'A single careless remark can precipitate an unnecessary argument.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'frankenstein',
+        title: 'Frankenstein',
+        author: 'Mary Shelley',
+        year: '1818',
+        gradient: 'from-[#3B3F46] to-[#1E2126]',
+        description: 'Examine Victor Frankenstein’s obsessive pursuit of scientific glory and the haunting consequences borne by his abandoned creation.',
+        chapters: [
+          {
+            id: 'frank-1',
+            number: 1,
+            title: 'The Spark of Creation',
+            summaryHint: 'Summarize Victor’s obsession and his immediate reaction when the Creature awakens.',
+            text: `Driven by an obsessive desire to conquer mortality, young scientist Victor Frankenstein labored for months in a solitary attic laboratory at Ingolstadt. Neglecting his health and ignoring letters from home, he pursued his experiments with {fervent} zeal. On a dreary November night, rain pattering dismally against the panes, Victor finally infused life into the lifeless assembly of limbs before him.\n\nYet the moment the Creature opened its dull yellow eye, the beauty of Victor's dream vanished into breathless horror. Overwhelmed by {revulsion}, the creator fled the chamber instead of welcoming or guiding the newborn being. In his {impulsive} abandonment, Victor exhibited a staggering lack of {foresight}, failing to consider that a sentient mind brought into a hostile world would crave empathy rather than exile. His {reckless} ambition had crossed a moral boundary from which he could never retreat.`,
+            vocab: [
+              { word: 'fervent', pos: 'adjective', def: 'Having or displaying a passionate intensity.', example: 'She delivered a fervent plea for protecting the coastal wetlands.' },
+              { word: 'revulsion', pos: 'noun', def: 'A sense of disgust and loathing.', example: 'The audience recoiled in revulsion at the villain’s cruel decree.' },
+              { word: 'impulsive', pos: 'adjective', def: 'Acting or done without forethought.', example: 'His impulsive purchase of the vintage car drained his emergency savings.' },
+              { word: 'foresight', pos: 'noun', def: 'The ability to predict or plan for what will happen in the future.', example: 'With remarkable foresight, the engineers reinforced the seawall decades ago.' },
+              { word: 'reckless', pos: 'adjective', def: 'Without thinking or caring about the consequences of an action.', example: 'Reckless driving in heavy fog puts everyone on the highway at risk.' }
+            ]
+          },
+          {
+            id: 'frank-2',
+            number: 2,
+            title: 'The Creature’s Narrative',
+            summaryHint: 'Explain how the Creature learns language and why society’s rejection embitters him.',
+            text: `When Victor later confronted his creation atop a glacier, he expected a mindless brute. Instead, the Creature spoke with startlingly {eloquent} precision, recounting his painful awakening to the world. Hiding in a hovel beside a cottage, the Creature had silently observed the De Lacey family, learning speech, history, and empathy through books discarded in the woods.\n\nHis gentle spirit longed for companionship, yet whenever humans beheld his towering, scarred frame, they fled in panic or struck him in fear. That repeated rejection transformed his innate {benevolence} into smoldering rage. "I am malicious because I am miserable," he declared with {lucid} despair. The Creature's tragic plea revealed that his {malevolence} was not born from nature, but forged by {ostracism} and his creator's refusal to take responsibility.`,
+            vocab: [
+              { word: 'eloquent', pos: 'adjective', def: 'Fluent or persuasive in speaking or writing.', example: 'The valedictorian gave an eloquent speech about resilience and community.' },
+              { word: 'benevolence', pos: 'noun', def: 'The quality of being well-meaning; kindness and generosity.', example: 'The scholarship fund was established through the benevolence of local alumni.' },
+              { word: 'lucid', pos: 'adjective', def: 'Expressed clearly; easy to understand; rational.', example: 'The textbook offered a lucid explanation of quantum entanglement.' },
+              { word: 'malevolence', pos: 'noun', def: 'The state or condition of wishing evil or harm to others.', example: 'The rumor spread quickly, fueled by pure malevolence rather than fact.' },
+              { word: 'ostracism', pos: 'noun', def: 'Exclusion from a society, group, or community.', example: 'After speaking out against the unfair rule, he feared ostracism from his peers.' }
+            ]
+          },
+          {
+            id: 'frank-3',
+            number: 3,
+            title: 'Pursuit in the Arctic',
+            summaryHint: 'Summarize the final chase across the Arctic and the warning Victor leaves Walton.',
+            text: `Consumed by grief after the Creature destroyed everyone he held dear, Victor vowed to hunt his creation to the ends of the earth. The pursuit led them across frozen wastes of the Arctic, where nature itself mirrored their desolate souls. Rescued by explorer Robert Walton aboard an icebound ship, Victor recounted his cautionary tale with {somber} urgency, warning Walton against trading human affection for fleeting renown.\n\nEven as Victor breathed his last, his hatred remained {unabated}, a tragic testament to how obsession consumes both hunter and hunted. Yet when the Creature appeared over Victor's lifeless body, his triumph dissolved into {remorse}. Mourning the only being who had ever truly known him, the Creature vowed to disappear into the northern darkness. Their final {labyrinthine} chase ended not in victory, but in {futility}—a haunting parable on scientific responsibility.`,
+            vocab: [
+              { word: 'somber', pos: 'adjective', def: 'Dark or dull in color or tone; gloomy and serious.', example: 'A somber silence filled the auditorium during the memorial tribute.' },
+              { word: 'unabated', pos: 'adjective', def: 'Without any reduction in intensity or strength.', example: 'The storm raged unabated throughout the entire night.' },
+              { word: 'remorse', pos: 'noun', def: 'Deep regret or guilt for a wrong committed.', example: 'She felt genuine remorse for having missed her friend’s recital.' },
+              { word: 'labyrinthine', pos: 'adjective', def: 'Like a labyrinth; irregular, twisting, and complex.', example: 'Navigating the city’s labyrinthine tax code required an expert accountant.' },
+              { word: 'futility', pos: 'noun', def: 'Pointlessness or uselessness.', example: 'They realized the futility of arguing once the final decision was signed.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'gatsby',
+        title: 'The Great Gatsby',
+        author: 'F. Scott Fitzgerald',
+        year: '1925',
+        gradient: 'from-[#8B6B2B] to-[#523E17]',
+        description: 'Peer through Nick Carraway’s eyes into the extravagant parties of West Egg and Jay Gatsby’s haunting pursuit of an idealized past.',
+        chapters: [
+          {
+            id: 'gatsby-1',
+            number: 1,
+            title: 'The Green Light at West Egg',
+            summaryHint: 'Describe West Egg vs. East Egg and what the green light signifies for Gatsby.',
+            text: `In the summer of 1922, Nick Carraway moved to West Egg, a bustling Long Island peninsula newly wealthy enough to unsettle the {aristocratic} calm of East Egg across the bay. Though Nick rented a modest bungalow, his next-door neighbor occupied a colossal imitation of a Normandy château, where jazz music drifted over manicured lawns every weekend.\n\nOne warm evening, Nick spotted his mysterious neighbor standing alone on the grass, arms trembling as he reached toward a single green light glowing at the end of Daisy Buchanan's distant dock. That quiet gesture hinted at an {ardent} longing far deeper than mere wealth. Beneath the {lavish} glitter of the Roaring Twenties lay a restless, almost {quixotic} desire to recapture a vanishing dream.`,
+            vocab: [
+              { word: 'aristocratic', pos: 'adjective', def: 'Belonging to or characteristic of the aristocracy; noble or privileged.', example: 'The portrait captured her aristocratic bearing and quiet confidence.' },
+              { word: 'ardent', pos: 'adjective', def: 'Enthusiastic or passionate.', example: 'He was an ardent supporter of expanding public access to the arts.' },
+              { word: 'lavish', pos: 'adjective', def: 'Sumptuously rich, elaborate, or luxurious.', example: 'The festival concluded with a lavish fireworks display over the bay.' },
+              { word: 'quixotic', pos: 'adjective', def: 'Exceedingly idealistic; unrealistic and impractical.', example: 'Some critics called the plan to build a floating city quixotic.' },
+              { word: 'evanescent', pos: 'adjective', def: 'Soon passing out of sight, memory, or existence; quickly fading.', example: 'Morning mist over the meadow is beautifully evanescent.' }
+            ]
+          },
+          {
+            id: 'gatsby-2',
+            number: 2,
+            title: 'Gatsby’s Extravagant Parties',
+            summaryHint: 'Summarize the atmosphere of Gatsby’s parties and the rumors surrounding him.',
+            text: `Every Saturday night, Gatsby's mansion transformed into a dazzling carnival of champagne fountains, live orchestras, and guests who arrived without formal invitations. Amid the {ostentatious} spectacle, crowds gossiped freely about their elusive host—whispering that he was a bootlegger, a war hero, or a spy. Few bothered to separate fact from {specious} rumor.\n\nWhen Nick finally met Gatsby in person, he was struck by the host's rare, radiant smile—a smile that seemed to single Nick out with immediate warmth and understanding. Unlike his {hedonistic} guests, Gatsby rarely drank and stood slightly apart from the revelry, watching the dance floor with quiet vigilance. Every gilded detail of those nights existed for one singular purpose: to draw Daisy across the bay back into his orbit, turning illusion into a {tangible} reality.`,
+            vocab: [
+              { word: 'ostentatious', pos: 'adjective', def: 'Characterized by vulgar or pretentious display; designed to impress.', example: 'He wore an ostentatious gold watch that distracted everyone during the interview.' },
+              { word: 'specious', pos: 'adjective', def: 'Superficially plausible, but actually wrong or misleading.', example: 'The salesperson used a specious argument to hide the product’s high maintenance costs.' },
+              { word: 'hedonistic', pos: 'adjective', def: 'Engaged in the pursuit of pleasure; self-indulgent.', example: 'After months of austerity, they indulged in a brief, hedonistic weekend at the resort.' },
+              { word: 'tangible', pos: 'adjective', def: 'Perceptible by touch; clear and definite; real.', example: 'The new tutoring program produced tangible improvements in reading scores.' },
+              { word: 'gregarious', pos: 'adjective', def: 'Fond of company; sociable.', example: 'My gregarious cousin easily makes friends in every city she visits.' }
+            ]
+          },
+          {
+            id: 'gatsby-3',
+            number: 3,
+            title: 'The Confrontation & Aftermath',
+            summaryHint: 'Analyze the collapse of Gatsby’s dream and Nick’s judgment of Tom and Daisy.',
+            text: `In the sweltering heat of a Plaza Hotel suite, Gatsby finally demanded that Daisy tell her husband, Tom Buchanan, that she had never loved him. When Tom exposed the shady origins of Gatsby's fortune, Daisy faltered, unable to erase her past with a single sentence. As Gatsby desperately clung to the notion that one can repeat the past, his dream began to crumble with {melancholy} finality.\n\nFollowing the tragic accident on the road back to East Egg, Tom and Daisy retreated behind their immense wealth, insulated by {complacent} indifference. Nick watched their {callous} escape with quiet disgust, noting that they smashed up things and creatures and let other people clean up the mess. On the final evening, gazing across the darkened water, Nick reflected on how Gatsby's {indomitable} capacity for wonder mirrored the American Dream itself—forever reaching toward a shining tomorrow while being borne ceaselessly back into the past.`,
+            vocab: [
+              { word: 'melancholy', pos: 'adjective', def: 'Having a feeling of pensive sadness, typically with no obvious cause.', example: 'The violinist played a melancholy tune as the curtain slowly fell.' },
+              { word: 'complacent', pos: 'adjective', def: 'Showing smug or uncritical satisfaction with oneself or one’s achievements.', example: 'The defending champions grew complacent and nearly lost the opening match.' },
+              { word: 'callous', pos: 'adjective', def: 'Showing or having an insensitive and cruel disregard for others.', example: 'His callous remark about the laid-off workers sparked widespread criticism.' },
+              { word: 'indomitable', pos: 'adjective', def: 'Impossible to subdue or defeat; unconquerable.', example: 'Her indomitable spirit inspired the entire neighborhood during the recovery.' },
+              { word: 'nostalgia', pos: 'noun', def: 'A sentimental longing or wistful affection for the past.', example: 'Looking through old photo albums filled them with warm nostalgia.' }
+            ]
+          }
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * 2. STATE, MULTI-ACCOUNT REGISTRY & PERSISTENCE
+     *************************************************************************/
+    const STORAGE_KEY = 'lexiclassic_state_v1';
+    const ACCOUNTS_KEY = 'lexiclassic_accounts_registry_v1';
+    const ACTIVE_ACCOUNT_KEY = 'lexiclassic_active_email_v1';
+
+    let currentUser = null;
+    let authMode = 'signin';
+
+    function getAllVocabFlat() {
+      const list = [];
+      LIBRARY_DATA.forEach(book => {
+        book.chapters.forEach(ch => {
+          ch.vocab.forEach(v => {
+            list.push({
+              ...v,
+              wordKey: v.word.toLowerCase(),
+              bookId: book.id,
+              bookTitle: book.title,
+              chapterId: ch.id,
+              chapterTitle: ch.title,
+              chapterNumber: ch.number
+            });
+          });
+        });
+      });
+      return list;
+    }
+
+    const ALL_VOCAB = getAllVocabFlat();
+    const TOTAL_WORDS_COUNT = ALL_VOCAB.length;
+    const TOTAL_CHAPTERS_COUNT = LIBRARY_DATA.reduce((sum, b) => sum + b.chapters.length, 0);
+
+    function defaultState() {
+      return {
+        masteredWords: {},
+        reviewQueue: {},
+        completedChapters: {},
+        summaries: {},
+        streak: 1,
+        lastActiveDate: new Date().toISOString().slice(0, 10)
+      };
+    }
+
+    function getLocalRegistry() {
+      try {
+        return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveLocalRegistry(reg) {
+      try {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(reg));
+      } catch (e) {
+        console.warn('Could not save local accounts registry:', e);
+      }
+    }
+
+    function saveStateObj(s) {
+      try {
+        if (currentUser && currentUser.provider === 'local') {
+          const registry = getLocalRegistry();
+          const emailKey = currentUser.email.toLowerCase();
+          if (registry[emailKey]) {
+            registry[emailKey].progress = s;
+            registry[emailKey].lastLogin = new Date().toISOString();
+            saveLocalRegistry(registry);
+          }
+        } else {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+        }
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const merged = { ...defaultState(), ...parsed };
+
+        const today = new Date().toISOString().slice(0, 10);
+        if (merged.lastActiveDate !== today) {
+          const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+          merged.streak = (merged.lastActiveDate === yesterday) ? (merged.streak || 0) + 1 : 1;
+          merged.lastActiveDate = today;
+          saveStateObj(merged);
+        }
+        return merged;
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    async function syncProgressToCloud(s) {
+      const fb = window.LexiFirebase;
+      if (!fb || !fb.available || !currentUser || currentUser.provider !== 'firebase') return;
+      try {
+        const userRef = fb.doc(fb.db, 'artifacts', fb.appId, 'users', currentUser.uid, 'profile', 'data');
+        await fb.setDoc(userRef, {
+          uid: currentUser.uid,
+          email: currentUser.email,
+          displayName: currentUser.displayName,
+          createdAt: currentUser.createdAt,
+          lastLogin: new Date().toISOString(),
+          progress: s
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Cloud sync warning:', e);
+      }
+    }
+
+    async function loadProgressFromCloud(uid) {
+      const fb = window.LexiFirebase;
+      if (!fb || !fb.available) return null;
+      try {
+        const userRef = fb.doc(fb.db, 'artifacts', fb.appId, 'users', uid, 'profile', 'data');
+        const snap = await fb.getDoc(userRef);
+        return snap.exists() ? snap.data() : null;
+      } catch (e) {
+        console.warn('Cloud load warning:', e);
+        return null;
+      }
+    }
+
+    let state = loadState();
+    let currentView = 'library';
+    let activeBookId = null;
+    let activeChapterId = null;
+    let activeLessonTab = 'read';
+    let quizSession = null;
+    let gameLoopId = null;
+    let gameState = null;
+
+    function stopGameLoop() {
+      if (gameLoopId) {
+        cancelAnimationFrame(gameLoopId);
+        gameLoopId = null;
+      }
+    }
+
+    function persist() {
+      saveStateObj(state);
+      syncProgressToCloud(state);
+      updateHeaderMetrics();
+    }
+
+    function getBook(bookId) {
+      return LIBRARY_DATA.find(b => b.id === bookId);
+    }
+
+    function getChapter(bookId, chapterId) {
+      const book = getBook(bookId);
+      if (!book) return null;
+      return book.chapters.find(c => c.id === chapterId);
+    }
+
+    function findVocabByKey(wordKey) {
+      return ALL_VOCAB.find(v => v.wordKey === wordKey.toLowerCase());
+    }
+
+    function showToast(msg, icon = 'fa-circle-check', iconColor = 'text-gold') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').className = `fa-solid ${icon} ${iconColor}`;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3200);
+    }
+
+    function updateHeaderMetrics() {
+      const masteredCount = Object.keys(state.masteredWords).length;
+      const pct = TOTAL_WORDS_COUNT ? Math.round((masteredCount / TOTAL_WORDS_COUNT) * 100) : 0;
+      const reviewCount = Object.keys(state.reviewQueue).length;
+
+      document.getElementById('headerMasteryText').textContent = `${masteredCount} / ${TOTAL_WORDS_COUNT} (${pct}%)`;
+      document.getElementById('globalProgressBar').style.width = `${pct}%`;
+      document.getElementById('headerStreak').textContent = `${state.streak} Day${state.streak === 1 ? '' : 's'}`;
+
+      const badge = document.getElementById('reviewBadge');
+      if (reviewCount > 0) {
+        badge.textContent = reviewCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const authLabel = document.getElementById('headerAuthLabel');
+      if (authLabel) {
+        authLabel.textContent = currentUser ? (currentUser.displayName || 'Account') : 'Sign In';
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const target = btn.getAttribute('data-nav');
+        const isActive = (target === currentView) || (target === 'library' && (currentView === 'book' || currentView === 'lesson'));
+        if (isActive) {
+          btn.classList.add('bg-burgundy/10', 'text-burgundy');
+          btn.classList.remove('text-muted', 'hover:bg-parchment', 'hover:text-ink');
+        } else {
+          btn.classList.remove('bg-burgundy/10', 'text-burgundy');
+          btn.classList.add('text-muted', 'hover:bg-parchment', 'hover:text-ink');
+        }
+      });
+    }
+
+    /*************************************************************************
+     * 3. VOCAB POPOVER (Inline click definitions)
+     *************************************************************************/
+    const popover = document.getElementById('vocabPopover');
+    let currentPopoverWordKey = null;
+
+    function openVocabPopover(targetEl, wordObj) {
+      currentPopoverWordKey = wordObj.word.toLowerCase();
+      document.getElementById('popWord').textContent = wordObj.word;
+      document.getElementById('popPos').textContent = wordObj.pos;
+      document.getElementById('popDef').textContent = wordObj.def;
+      document.getElementById('popExample').textContent = `"${wordObj.example}"`;
+
+      updatePopoverStatus();
+
+      popover.classList.remove('hidden');
+      const rect = targetEl.getBoundingClientRect();
+      const popW = Math.min(320, window.innerWidth - 24);
+      let left = rect.left + rect.width / 2 - popW / 2;
+      if (left < 12) left = 12;
+      if (left + popW > window.innerWidth - 12) left = window.innerWidth - popW - 12;
+
+      let top = rect.bottom + 10;
+      if (top + 220 > window.innerHeight) {
+        top = Math.max(12, rect.top - 220);
+      }
+
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+    }
+
+    function updatePopoverStatus() {
+      const statusEl = document.getElementById('popStatus');
+      const btn = document.getElementById('popToggleReviewBtn');
+      if (!currentPopoverWordKey) return;
+
+      if (state.reviewQueue[currentPopoverWordKey]) {
+        statusEl.innerHTML = `<i class="fa-solid fa-rotate text-forest mr-1"></i>In Review Queue`;
+        statusEl.className = 'text-[11px] font-semibold text-forest';
+        btn.textContent = 'Remove from queue';
+      } else if (state.masteredWords[currentPopoverWordKey]) {
+        statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-forest mr-1"></i>Mastered`;
+        statusEl.className = 'text-[11px] font-semibold text-forest';
+        btn.textContent = 'Add to review queue';
+      } else {
+        statusEl.innerHTML = `<i class="fa-regular fa-circle text-muted mr-1"></i>Not yet mastered`;
+        statusEl.className = 'text-[11px] font-medium text-muted';
+        btn.textContent = 'Flag for review';
+      }
+    }
+
+    document.getElementById('closePopoverBtn').addEventListener('click', () => popover.classList.add('hidden'));
+    document.getElementById('popToggleReviewBtn').addEventListener('click', () => {
+      if (!currentPopoverWordKey) return;
+      if (state.reviewQueue[currentPopoverWordKey]) {
+        delete state.reviewQueue[currentPopoverWordKey];
+        showToast(`Removed "${currentPopoverWordKey}" from Review Queue.`);
+      } else {
+        state.reviewQueue[currentPopoverWordKey] = { streak: 0, misses: 1, lastMissed: Date.now() };
+        showToast(`Flagged "${currentPopoverWordKey}" for Review Queue.`, 'fa-flag', 'text-gold');
+      }
+      persist();
+      updatePopoverStatus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!popover.classList.contains('hidden') && !popover.contains(e.target) && !e.target.classList.contains('vocab-highlight')) {
+        popover.classList.add('hidden');
+      }
+    });
+
+    /*************************************************************************
+     * 4. VIEW ROUTER & RENDERERS
+     *************************************************************************/
+    function render() {
+      stopGameLoop();
+      popover.classList.add('hidden');
+      const container = document.getElementById('appView');
+      if (!container) return;
+      container.classList.remove('animate-fade-up');
+      void container.offsetWidth;
+      container.classList.add('animate-fade-up');
+      updateHeaderMetrics();
+
+      if (currentView === 'library') renderLibrary(container);
+      else if (currentView === 'book') renderBookDetail(container);
+      else if (currentView === 'lesson') renderLessonWorkspace(container);
+      else if (currentView === 'review') renderReviewQueue(container);
+      else if (currentView === 'games') renderGames(container);
+      else if (currentView === 'dashboard') renderDashboard(container);
+      else if (currentView === 'profile') renderProfile(container);
+    }
+
+    // ---- VIEW 1: LIBRARY ----
+    function renderLibrary(container) {
+      const masteredCount = Object.keys(state.masteredWords).length;
+      const pct = TOTAL_WORDS_COUNT ? Math.round((masteredCount / TOTAL_WORDS_COUNT) * 100) : 0;
+
+      container.innerHTML = `
+        <section class="mb-8 sm:mb-10">
+          <div class="bg-gradient-to-br from-[#F4EFE6] to-[#EAE1D2] border border-[#E1D6C4] rounded-2xl p-6 sm:p-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div class="max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-burgundy/10 text-burgundy text-xs font-semibold tracking-wide uppercase mb-3">
+                <i class="fa-solid fa-feather-pointed"></i> Classic Literature Curriculum
+              </div>
+              <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink leading-tight">
+                Master SAT vocabulary through timeless stories.
+              </h1>
+              <p class="text-muted text-sm sm:text-base mt-3 leading-relaxed">
+                Read adapted chapters from five classic novels, click highlighted SAT words in context, test yourself with spaced-repetition quizzes, and receive AI-powered editorial feedback on your written chapter summaries.
+              </p>
+            </div>
+            <div class="w-full lg:w-72 bg-paper rounded-xl border border-[#E1D6C4] p-5 shadow-sm shrink-0">
+              <div class="flex items-center justify-between text-xs font-semibold text-muted uppercase tracking-wider mb-2">
+                <span>Curriculum Mastery</span>
+                <span class="text-forest">${pct}%</span>
+              </div>
+              <div class="w-full h-2.5 bg-parchment rounded-full overflow-hidden mb-3">
+                <div class="h-full bg-forest rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <span class="font-semibold text-ink">${masteredCount} / ${TOTAL_WORDS_COUNT} words</span>
+                <button id="heroDashBtn" class="text-xs font-semibold text-burgundy hover:underline">View stats →</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="font-display font-bold text-2xl text-ink">Curated Library</h2>
+            <span class="text-xs font-medium text-muted">${LIBRARY_DATA.length} Classics • ${TOTAL_CHAPTERS_COUNT} Chapter Lessons</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            ${LIBRARY_DATA.map(book => {
+              const totalCh = book.chapters.length;
+              const doneCh = book.chapters.filter(c => state.completedChapters[c.id]).length;
+              const totalWords = book.chapters.reduce((s, c) => s + c.vocab.length, 0);
+              const masteredInBook = book.chapters.reduce((s, c) => s + c.vocab.filter(v => state.masteredWords[v.word.toLowerCase()]).length, 0);
+              const bookPct = Math.round((masteredInBook / totalWords) * 100);
+
+              return `
+                <article class="bg-white rounded-2xl border border-parchment shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col group cursor-pointer book-card" data-book-id="${book.id}">
+                  <div class="h-36 bg-gradient-to-br ${book.gradient} p-5 flex flex-col justify-between text-paper book-spine relative">
+                    <div class="flex items-center justify-between">
+                      <span class="text-[11px] font-semibold uppercase tracking-widest text-paper/80">${book.year}</span>
+                      ${doneCh === totalCh && totalCh > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-forest text-white text-[11px] font-semibold"><i class="fa-solid fa-check mr-1"></i>Complete</span>` : `<span class="px-2.5 py-0.5 rounded-full bg-black/20 text-paper text-[11px] font-medium">${doneCh}/${totalCh} Lessons</span>`}
+                    </div>
+                    <div>
+                      <h3 class="font-display font-bold text-2xl leading-snug group-hover:underline decoration-gold/70 underline-offset-4">${book.title}</h3>
+                      <p class="text-sm text-paper/85 font-serif italic mt-0.5">${book.author}</p>
+                    </div>
+                  </div>
+                  <div class="p-5 flex-1 flex flex-col justify-between">
+                    <p class="text-sm text-muted leading-relaxed mb-4">${book.description}</p>
+                    <div>
+                      <div class="flex items-center justify-between text-xs mb-1.5">
+                        <span class="font-medium text-ink">${masteredInBook} / ${totalWords} SAT words mastered</span>
+                        <span class="font-semibold text-forest">${bookPct}%</span>
+                      </div>
+                      <div class="w-full h-1.5 bg-parchment rounded-full overflow-hidden mb-4">
+                        <div class="h-full bg-forest rounded-full transition-all duration-500" style="width:${bookPct}%"></div>
+                      </div>
+                      <span class="text-xs font-semibold text-burgundy">Open Chapters <i class="fa-solid fa-arrow-right ml-1 text-[10px]"></i></span>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+
+      document.getElementById('heroDashBtn')?.addEventListener('click', () => {
+        currentView = 'dashboard';
+        render();
+      });
+
+      document.querySelectorAll('.book-card').forEach(card => {
+        card.addEventListener('click', () => {
+          activeBookId = card.getAttribute('data-book-id');
+          currentView = 'book';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // ---- VIEW 2: BOOK DETAIL ----
+    function renderBookDetail(container) {
+      const book = getBook(activeBookId);
+      if (!book) { currentView = 'library'; return render(); }
+
+      container.innerHTML = `
+        <button id="backToLibBtn" class="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-burgundy mb-6 transition">
+          <i class="fa-solid fa-arrow-left text-xs"></i> Back to Library
+        </button>
+
+        <div class="bg-gradient-to-br ${book.gradient} text-paper rounded-2xl p-6 sm:p-8 book-spine mb-8">
+          <div class="text-xs font-semibold uppercase tracking-widest text-paper/80 mb-2">${book.year} • ${book.chapters.length} Chapter Lessons</div>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl">${book.title}</h1>
+          <p class="font-serif italic text-lg text-paper/90 mt-1">${book.author}</p>
+          <p class="text-sm sm:text-base text-paper/85 max-w-2xl mt-3 leading-relaxed">${book.description}</p>
+        </div>
+
+        <h2 class="font-display font-bold text-2xl text-ink mb-4">Chapter Lessons</h2>
+        <div class="space-y-4">
+          ${book.chapters.map(ch => {
+            const isDone = !!state.completedChapters[ch.id];
+            const masteredCh = ch.vocab.filter(v => state.masteredWords[v.word.toLowerCase()]).length;
+            const hasSummary = !!(state.summaries[ch.id] && state.summaries[ch.id].text?.trim());
+
+            return `
+              <div class="bg-white rounded-2xl border ${isDone ? 'border-forest/30' : 'border-parchment'} p-5 sm:p-6 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-4">
+                  <div class="w-11 h-11 rounded-xl ${isDone ? 'bg-forest text-white' : 'bg-parchment text-burgundy'} flex items-center justify-center font-display font-bold text-lg shrink-0">
+                    ${isDone ? '<i class="fa-solid fa-check"></i>' : ch.number}
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="font-display font-bold text-xl text-ink">Lesson ${ch.number}: ${ch.title}</h3>
+                      ${hasSummary ? '<span class="px-2 py-0.5 rounded-full bg-gold-soft text-[#7E6211] text-[11px] font-semibold">Summary Saved</span>' : ''}
+                    </div>
+                    <p class="text-sm text-muted mt-1">${ch.summaryHint}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                      ${ch.vocab.map(v => {
+                        const isM = !!state.masteredWords[v.word.toLowerCase()];
+                        return `<span class="px-2.5 py-0.5 rounded-full text-xs font-medium ${isM ? 'bg-forest-light text-forest border border-forest/20' : 'bg-paper text-ink border border-parchment'}">${v.word}${isM ? ' ✓' : ''}</span>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center sm:flex-col sm:items-end justify-between gap-2 shrink-0">
+                  <span class="text-xs font-semibold ${masteredCh === ch.vocab.length ? 'text-forest' : 'text-muted'}">${masteredCh}/${ch.vocab.length} mastered</span>
+                  <button class="open-lesson-btn px-4 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm" data-chapter-id="${ch.id}">
+                    ${isDone ? 'Revisit Lesson' : 'Start Lesson'} <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('backToLibBtn').addEventListener('click', () => { currentView = 'library'; render(); });
+      document.querySelectorAll('.open-lesson-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeChapterId = btn.getAttribute('data-chapter-id');
+          activeLessonTab = 'read';
+          quizSession = null;
+          currentView = 'lesson';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    }
+
+    // ---- VIEW 3: LESSON WORKSPACE ----
+    function renderLessonWorkspace(container) {
+      const book = getBook(activeBookId);
+      const chapter = getChapter(activeBookId, activeChapterId);
+      if (!book || !chapter) { currentView = 'library'; return render(); }
+
+      const isDone = !!state.completedChapters[chapter.id];
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <button id="backToBookBtn" class="inline-flex items-center gap-2 text-sm font-medium text-muted hover:text-burgundy transition w-fit">
+            <i class="fa-solid fa-arrow-left text-xs"></i> Back to ${book.title}
+          </button>
+          <div class="flex items-center gap-2">
+            ${isDone ? '<span class="px-3 py-1 rounded-full bg-forest-light text-forest text-xs font-semibold border border-forest/20"><i class="fa-solid fa-circle-check mr-1"></i>Chapter Complete</span>' : ''}
+            <button id="toggleCompleteBtn" class="px-3 py-1 rounded-full text-xs font-semibold border transition ${isDone ? 'border-parchment text-muted hover:text-ink' : 'border-forest/30 text-forest bg-forest-light/50 hover:bg-forest-light'}">
+              ${isDone ? 'Mark Incomplete' : 'Mark Chapter Complete'}
+            </button>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <div class="text-xs font-semibold uppercase tracking-widest text-burgundy mb-1">${book.title} • Lesson ${chapter.number}</div>
+          <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink">${chapter.title}</h1>
+        </div>
+
+        <div class="flex flex-wrap gap-2 bg-parchment/70 p-1.5 rounded-2xl border border-[#E4DCCD] mb-6 w-fit">
+          <button data-tab="read" class="lesson-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-book-open text-xs"></i> 1. Read &amp; Learn Vocab
+          </button>
+          <button data-tab="quiz" class="lesson-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-xs"></i> 2. Vocab Quiz
+          </button>
+          <button data-tab="write" class="lesson-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2">
+            <i class="fa-solid fa-pen-nib text-xs"></i> 3. Write &amp; AI Edit Summary
+          </button>
+        </div>
+
+        <div id="lessonTabContent"></div>
+      `;
+
+      document.querySelectorAll('.lesson-tab-btn').forEach(btn => {
+        const t = btn.getAttribute('data-tab');
+        if (t === activeLessonTab) {
+          btn.classList.add('bg-white', 'text-burgundy', 'shadow-sm');
+          btn.classList.remove('text-muted', 'hover:text-ink');
+        } else {
+          btn.classList.remove('bg-white', 'text-burgundy', 'shadow-sm');
+          btn.classList.add('text-muted', 'hover:text-ink');
+        }
+        btn.addEventListener('click', () => {
+          activeLessonTab = t;
+          if (t === 'quiz' && !quizSession) initChapterQuiz(chapter);
+          renderLessonWorkspace(container);
+        });
+      });
+
+      document.getElementById('backToBookBtn').addEventListener('click', () => { currentView = 'book'; render(); });
+      document.getElementById('toggleCompleteBtn').addEventListener('click', () => {
+        if (state.completedChapters[chapter.id]) {
+          delete state.completedChapters[chapter.id];
+          showToast('Chapter marked as incomplete.', 'fa-circle-info', 'text-paper');
+        } else {
+          state.completedChapters[chapter.id] = true;
+          showToast(`Lesson complete: "${chapter.title}"!`, 'fa-award', 'text-gold');
+        }
+        persist();
+        renderLessonWorkspace(container);
+      });
+
+      const tabContent = document.getElementById('lessonTabContent');
+      if (activeLessonTab === 'read') renderTabRead(tabContent, chapter);
+      else if (activeLessonTab === 'quiz') { if (!quizSession) initChapterQuiz(chapter); renderTabQuiz(tabContent, chapter, false); }
+      else if (activeLessonTab === 'write') renderTabWrite(tabContent, book, chapter);
+    }
+
+    // ---- TAB 1: READ ----
+    function renderTabRead(container, chapter) {
+      const vocabMap = {};
+      chapter.vocab.forEach(v => { vocabMap[v.word.toLowerCase()] = v; });
+
+      const formattedParagraphs = chapter.text.split('\n\n').map(para => {
+        const html = para.replace(/\{([^}]+)\}/g, (_, word) => {
+          const key = word.toLowerCase();
+          const isMastered = !!state.masteredWords[key];
+          return `<span class="vocab-highlight ${isMastered ? 'mastered' : ''}" data-vocab-key="${key}" title="Click for definition">${word}</span>`;
+        });
+        return `<p class="mb-5 leading-[1.9] text-[17px] text-ink/95 font-serif">${html}</p>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-parchment p-6 sm:p-8 shadow-sm">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-parchment">
+              <span class="text-xs font-semibold uppercase tracking-wider text-muted"><i class="fa-solid fa-highlighter text-gold mr-1.5"></i>Click any highlighted word for its definition</span>
+            </div>
+            <div>${formattedParagraphs}</div>
+            <div class="mt-6 pt-5 border-t border-parchment flex flex-wrap items-center justify-between gap-3">
+              <span class="text-xs text-muted">Finished reading? Test your memory in Step 2.</span>
+              <button id="goToQuizBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm">
+                Take Vocab Quiz <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-xl text-ink">Chapter Flashcards</h3>
+              <span class="text-xs text-muted">Click a card to flip</span>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+              ${chapter.vocab.map((v, idx) => {
+                const isM = !!state.masteredWords[v.word.toLowerCase()];
+                return `
+                  <div class="flip-card cursor-pointer h-32" data-flip-idx="${idx}">
+                    <div class="flip-card-inner w-full h-full">
+                      <div class="flip-card-front w-full h-full bg-white rounded-xl border ${isM ? 'border-forest/40' : 'border-parchment'} p-4 shadow-sm flex flex-col justify-between">
+                        <div class="flex items-center justify-between">
+                          <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">${v.pos}</span>
+                          ${isM ? '<span class="text-[11px] font-semibold text-forest"><i class="fa-solid fa-circle-check mr-1"></i>Mastered</span>' : '<span class="text-[11px] text-gold font-medium"><i class="fa-solid fa-rotate mr-1"></i>Tap to flip</span>'}
+                        </div>
+                        <div class="font-display font-bold text-2xl text-burgundy">${v.word}</div>
+                        <div class="text-[11px] text-muted">SAT Target Vocabulary</div>
+                      </div>
+                      <div class="flip-card-back w-full h-full bg-[#FBF8F1] rounded-xl border border-gold/40 p-4 shadow-sm flex flex-col justify-center">
+                        <div class="text-xs font-bold text-burgundy mb-1">${v.word} <span class="font-normal text-muted italic">(${v.pos})</span></div>
+                        <p class="text-xs text-ink leading-relaxed">${v.def}</p>
+                        <p class="text-[11px] italic font-serif text-muted mt-1.5">"${v.example}"</p>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll('.vocab-highlight').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = el.getAttribute('data-vocab-key');
+          const wordObj = vocabMap[key] || findVocabByKey(key);
+          if (wordObj) openVocabPopover(el, wordObj);
+        });
+      });
+
+      container.querySelectorAll('.flip-card').forEach(card => {
+        card.addEventListener('click', () => card.classList.toggle('flipped'));
+      });
+
+      document.getElementById('goToQuizBtn').addEventListener('click', () => {
+        activeLessonTab = 'quiz';
+        initChapterQuiz(chapter);
+        renderLessonWorkspace(document.getElementById('appView'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    // ---- TAB 2: QUIZ ----
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQuestion(vocabItem, mode) {
+      const distractors = shuffle(ALL_VOCAB.filter(w => w.wordKey !== vocabItem.word.toLowerCase())).slice(0, 3);
+      if (mode === 'def') {
+        return {
+          word: vocabItem.word, wordKey: vocabItem.word.toLowerCase(), pos: vocabItem.pos, type: 'Definition',
+          prompt: `Which definition best matches the SAT word "${vocabItem.word}"?`,
+          options: shuffle([vocabItem.def, ...distractors.map(d => d.def)]),
+          correct: vocabItem.def,
+          explanation: `${vocabItem.word} (${vocabItem.pos}): ${vocabItem.def}`
+        };
+      }
+      const regex = new RegExp(`\\b${vocabItem.word}\\b`, 'gi');
+      return {
+        word: vocabItem.word, wordKey: vocabItem.word.toLowerCase(), pos: vocabItem.pos, type: 'Context',
+        prompt: `Choose the best word to complete the sentence:`,
+        contextSentence: vocabItem.example.replace(regex, '__________'),
+        options: shuffle([vocabItem.word, ...distractors.map(d => d.word)]),
+        correct: vocabItem.word,
+        explanation: `"${vocabItem.example}" — ${vocabItem.word} (${vocabItem.pos}): ${vocabItem.def}`
+      };
+    }
+
+    function initChapterQuiz(chapter) {
+      quizSession = {
+        questions: shuffle(chapter.vocab.map((v, i) => buildQuestion(v, i % 2 === 0 ? 'def' : 'context'))),
+        index: 0, score: 0, answered: false, selected: null, missedInRun: []
+      };
+    }
+
+    function initReviewQuiz() {
+      const items = Object.keys(state.reviewQueue).map(k => findVocabByKey(k)).filter(Boolean);
+      quizSession = {
+        questions: shuffle(items.map((v, i) => buildQuestion(v, i % 2 === 0 ? 'context' : 'def'))),
+        index: 0, score: 0, answered: false, selected: null, missedInRun: [], isReviewMode: true
+      };
+    }
+
+    function renderTabQuiz(container, chapter, isReviewMode) {
+      if (!quizSession || quizSession.questions.length === 0) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-parchment p-8 text-center text-muted">No questions available.</div>`;
+        return;
+      }
+
+      if (quizSession.index >= quizSession.questions.length) {
+        const total = quizSession.questions.length;
+        const pct = Math.round((quizSession.score / total) * 100);
+        const passed = pct >= 80;
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-parchment p-8 sm:p-10 shadow-sm text-center max-w-2xl mx-auto">
+            <div class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-2xl mb-4 ${passed ? 'bg-forest-light text-forest' : 'bg-gold-soft text-[#7E6211]'}">
+              <i class="fa-solid ${passed ? 'fa-trophy' : 'fa-rotate'}"></i>
+            </div>
+            <h2 class="font-display font-bold text-3xl text-ink mb-2">${isReviewMode ? 'Review Session Complete!' : 'Chapter Quiz Complete!'}</h2>
+            <p class="text-muted text-sm sm:text-base mb-6">
+              You scored <strong class="text-ink">${quizSession.score} / ${total} (${pct}%)</strong>.
+              ${quizSession.missedInRun.length > 0 ? `<br><span class="text-burgundy font-medium">${quizSession.missedInRun.length} missed word(s) added to your Review Queue.</span>` : `<br><span class="text-forest font-medium">Outstanding! Every word in this session is mastered.</span>`}
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button id="retakeQuizBtn" class="px-5 py-2.5 rounded-xl border border-parchment bg-paper text-ink text-sm font-semibold hover:bg-parchment transition"><i class="fa-solid fa-rotate-right mr-1.5 text-xs"></i> Retry Quiz</button>
+              ${!isReviewMode
+                ? `<button id="proceedWriteBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm">Write &amp; AI Edit Summary <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i></button>`
+                : `<button id="backToReviewBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm">Back to Review Queue</button>`}
+            </div>
+          </div>
+        `;
+        document.getElementById('retakeQuizBtn').addEventListener('click', () => {
+          if (isReviewMode) { initReviewQuiz(); renderTabQuiz(container, null, true); }
+          else { initChapterQuiz(chapter); renderTabQuiz(container, chapter, false); }
+        });
+        document.getElementById('proceedWriteBtn')?.addEventListener('click', () => {
+          activeLessonTab = 'write';
+          renderLessonWorkspace(document.getElementById('appView'));
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        document.getElementById('backToReviewBtn')?.addEventListener('click', () => { quizSession = null; render(); });
+        return;
+      }
+
+      const q = quizSession.questions[quizSession.index];
+      const progressPct = Math.round((quizSession.index / quizSession.questions.length) * 100);
+
+      container.innerHTML = `
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-parchment p-6 sm:p-8 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-muted mb-2">
+            <span>Question ${quizSession.index + 1} of ${quizSession.questions.length}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-parchment text-ink">${q.type}</span>
+          </div>
+          <div class="w-full h-1.5 bg-parchment rounded-full overflow-hidden mb-6">
+            <div class="h-full bg-burgundy rounded-full transition-all duration-300" style="width:${progressPct}%"></div>
+          </div>
+          <h3 class="font-display font-bold text-xl sm:text-2xl text-ink leading-snug mb-3">${q.prompt}</h3>
+          ${q.contextSentence ? `<p class="font-serif italic text-base sm:text-lg bg-paper border border-parchment rounded-xl p-4 mb-5 text-ink/90">"${q.contextSentence}"</p>` : ''}
+          <div class="space-y-2.5 mt-4">
+            ${q.options.map((opt, idx) => {
+              let btnClass = 'bg-paper border-parchment text-ink hover:border-burgundy/50 hover:bg-[#F7F3EB]';
+              let iconHtml = '';
+              if (quizSession.answered) {
+                if (opt === q.correct) { btnClass = 'bg-forest-light border-forest text-forest font-semibold'; iconHtml = '<i class="fa-solid fa-circle-check text-forest"></i>'; }
+                else if (opt === quizSession.selected) { btnClass = 'bg-red-50 border-red-400 text-red-800'; iconHtml = '<i class="fa-solid fa-circle-xmark text-red-600"></i>'; }
+                else { btnClass = 'bg-paper border-parchment text-muted opacity-60'; }
+              }
+              return `<button class="quiz-opt-btn w-full text-left px-4 py-3.5 rounded-xl border text-sm sm:text-base transition flex items-center justify-between gap-3 ${btnClass}" data-opt-idx="${idx}" ${quizSession.answered ? 'disabled' : ''}><span>${opt}</span>${iconHtml}</button>`;
+            }).join('')}
+          </div>
+          ${quizSession.answered ? `
+            <div class="mt-5 p-4 rounded-xl border ${quizSession.selected === q.correct ? 'bg-forest-light/70 border-forest/30 text-forest' : 'bg-red-50/80 border-red-200 text-red-900'}">
+              <div class="text-sm font-bold mb-1">${quizSession.selected === q.correct ? 'Correct!' : 'Added to Review Queue'}</div>
+              <p class="text-xs sm:text-sm leading-relaxed">${q.explanation}</p>
+            </div>
+            <div class="mt-5 flex justify-end">
+              <button id="nextQuestionBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm">${quizSession.index + 1 === quizSession.questions.length ? 'See Results' : 'Next Question'} <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i></button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      if (!quizSession.answered) {
+        container.querySelectorAll('.quiz-opt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const chosen = q.options[parseInt(btn.getAttribute('data-opt-idx'), 10)];
+            quizSession.selected = chosen;
+            quizSession.answered = true;
+            if (chosen === q.correct) {
+              quizSession.score++;
+              if (state.reviewQueue[q.wordKey]) {
+                state.reviewQueue[q.wordKey].streak = (state.reviewQueue[q.wordKey].streak || 0) + 1;
+                if (state.reviewQueue[q.wordKey].streak >= 2) {
+                  delete state.reviewQueue[q.wordKey];
+                  state.masteredWords[q.wordKey] = true;
+                  showToast(`Mastered "${q.word}" (2 correct in a row)!`, 'fa-award', 'text-gold');
+                } else {
+                  showToast(`Great! Get "${q.word}" right once more to master it.`, 'fa-circle-check', 'text-gold');
+                }
+              } else {
+                state.masteredWords[q.wordKey] = true;
+              }
+            } else {
+              quizSession.missedInRun.push(q.wordKey);
+              delete state.masteredWords[q.wordKey];
+              state.reviewQueue[q.wordKey] = { streak: 0, misses: (state.reviewQueue[q.wordKey]?.misses || 0) + 1, lastMissed: Date.now() };
+            }
+            persist();
+            renderTabQuiz(container, chapter, isReviewMode);
+          });
+        });
+      } else {
+        document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+          quizSession.index++; quizSession.answered = false; quizSession.selected = null;
+          renderTabQuiz(container, chapter, isReviewMode);
+        });
+      }
+    }
+
+    // ---- TAB 3: WRITE & AI EDIT ----
+    function renderTabWrite(container, book, chapter) {
+      const saved = state.summaries[chapter.id] || { text: '', feedback: '' };
+      container.innerHTML = `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-parchment p-6 sm:p-8 shadow-sm">
+            <h3 class="font-display font-bold text-2xl text-ink mb-1">Write Your Chapter Summary</h3>
+            <p class="text-sm text-muted mb-4">${chapter.summaryHint}</p>
+            <div class="mb-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2">Target SAT Vocabulary (turns green as you use them):</div>
+              <div id="liveVocabBadges" class="flex flex-wrap gap-2"></div>
+            </div>
+            <textarea id="summaryTextarea" rows="8" placeholder="Write a concise summary of this chapter using all target vocabulary words..." class="w-full rounded-xl border border-parchment bg-paper p-4 text-sm sm:text-base font-serif text-ink leading-relaxed focus:outline-none focus:ring-2 focus:ring-burgundy/30 focus:border-burgundy transition">${saved.text || ''}</textarea>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+              <span id="wordCountLabel" class="text-xs text-muted">0 words</span>
+              <div class="flex items-center gap-2.5">
+                <button id="saveSummaryBtn" class="px-4 py-2.5 rounded-xl border border-parchment bg-paper text-ink text-sm font-semibold hover:bg-parchment transition">Save Draft</button>
+                <button id="aiFeedbackBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm flex items-center gap-2">
+                  <i class="fa-solid fa-wand-magic-sparkles text-xs"></i> Get AI Feedback &amp; Edit
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-[#FBF8F1] rounded-2xl border border-gold/30 p-6 shadow-sm">
+            <div class="flex items-center gap-2 mb-3">
+              <div class="w-8 h-8 rounded-lg bg-burgundy/10 text-burgundy flex items-center justify-center"><i class="fa-solid fa-spell-check text-sm"></i></div>
+              <div>
+                <h4 class="font-display font-bold text-lg text-ink leading-none">AI Editorial Coach</h4>
+                <span class="text-[11px] text-muted">Grammar, Vocab Usage &amp; Comprehension</span>
+              </div>
+            </div>
+            <div id="aiFeedbackContainer" class="text-sm text-ink leading-relaxed space-y-3 mt-4">
+              ${saved.feedback ? formatFeedbackHtml(saved.feedback) : `<div class="text-center py-8 text-muted"><i class="fa-regular fa-note-sticky text-2xl mb-2 opacity-50"></i><p class="text-xs sm:text-sm">Write your summary and click <strong>"Get AI Feedback &amp; Edit"</strong> to receive detailed SAT-level critique and an improved version.</p></div>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const textarea = document.getElementById('summaryTextarea');
+      const badgesEl = document.getElementById('liveVocabBadges');
+      const wordCountEl = document.getElementById('wordCountLabel');
+
+      function updateLiveVocab() {
+        const text = textarea.value;
+        const lower = text.toLowerCase();
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        wordCountEl.textContent = `${words} word${words === 1 ? '' : 's'}`;
+        badgesEl.innerHTML = chapter.vocab.map(v => {
+          const used = new RegExp(`\\b${v.word.toLowerCase()}`, 'i').test(lower);
+          return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${used ? 'bg-forest-light text-forest border-forest/30' : 'bg-paper text-muted border-parchment'}">${used ? '<i class="fa-solid fa-check mr-1"></i>' : ''}${v.word}</span>`;
+        }).join('');
+      }
+      updateLiveVocab();
+      textarea.addEventListener('input', updateLiveVocab);
+
+      document.getElementById('saveSummaryBtn').addEventListener('click', () => {
+        state.summaries[chapter.id] = { text: textarea.value, feedback: state.summaries[chapter.id]?.feedback || '', lastUpdated: Date.now() };
+        persist();
+        showToast('Summary draft saved.');
+      });
+
+      document.getElementById('aiFeedbackBtn').addEventListener('click', async () => {
+        const userText = textarea.value.trim();
+        if (userText.length < 15) return showToast('Please write at least a sentence or two before requesting AI feedback.', 'fa-circle-exclamation', 'text-gold');
+
+        const btn = document.getElementById('aiFeedbackBtn');
+        const feedbackEl = document.getElementById('aiFeedbackContainer');
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-xs"></i> Reviewing...`;
+        feedbackEl.innerHTML = `<div class="py-8 text-center text-muted"><i class="fa-solid fa-feather-pointed fa-bounce text-xl text-burgundy mb-2"></i><p class="text-sm font-medium text-ink">Analyzing your summary...</p></div>`;
+
+        try {
+          const targetWords = chapter.vocab.map(v => `${v.word} (${v.pos}: ${v.def})`).join('; ');
+          const systemPrompt = `You are a supportive, expert SAT English Literature tutor and editor. Evaluate the student's chapter summary concisely with clear headings:\n1. **Strengths**\n2. **Vocabulary Check**\n3. **Areas to Improve**\n4. **Edited Version**`;
+          const userQuery = `Book: ${book.title} by ${book.author}\nChapter: ${chapter.title}\nTarget SAT Vocabulary: ${targetWords}\n\nStudent's Summary:\n"${userText}"`;
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=`;
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: userQuery }] }], systemInstruction: { parts: [{ text: systemPrompt }] } })
+          });
+          if (!response.ok) throw new Error(`API status ${response.status}`);
+          const result = await response.json();
+          const feedbackText = result?.candidates?.[0]?.content?.parts?.[0]?.text || 'No feedback returned.';
+          state.summaries[chapter.id] = { text: userText, feedback: feedbackText, lastUpdated: Date.now() };
+          state.completedChapters[chapter.id] = true;
+          persist();
+          feedbackEl.innerHTML = formatFeedbackHtml(feedbackText);
+          showToast('AI Feedback ready! Chapter marked complete.', 'fa-sparkles', 'text-gold');
+        } catch (err) {
+          feedbackEl.innerHTML = `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-900 text-xs sm:text-sm"><strong class="block mb-1">Could not reach the AI Editor</strong>Your summary draft is safely saved.</div>`;
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-xs"></i> Get AI Feedback &amp; Edit`;
+        }
+      });
+    }
+
+    function formatFeedbackHtml(md) {
+      const escaped = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const formatted = escaped.replace(/\*\*(.+?)\*\*/g, '<strong class="text-burgundy">$1</strong>').replace(/\*(.+?)\*/g, '<em class="italic">$1</em>').replace(/\n\n/g, '</p><p class="mt-2.5">').replace(/\n/g, '<br>');
+      return `<div class="bg-white rounded-xl border border-parchment p-4 text-xs sm:text-sm leading-relaxed text-ink"><p>${formatted}</p></div>`;
+    }
+
+    // ---- VIEW 4: REVIEW QUEUE ----
+    function renderReviewQueue(container) {
+      const keys = Object.keys(state.reviewQueue);
+      if (quizSession && quizSession.isReviewMode) {
+        container.innerHTML = `
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-widest text-burgundy">Spaced Repetition</div>
+              <h1 class="font-display font-bold text-3xl text-ink">Missed Words Review Quiz</h1>
+            </div>
+            <button id="exitReviewQuizBtn" class="text-sm font-medium text-muted hover:text-burgundy">Exit Quiz</button>
+          </div>
+          <div id="reviewQuizHost"></div>
+        `;
+        document.getElementById('exitReviewQuizBtn').addEventListener('click', () => { quizSession = null; render(); });
+        renderTabQuiz(document.getElementById('reviewQuizHost'), null, true);
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-widest text-burgundy mb-1">Spaced Repetition Queue</div>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink">Review Missed Words</h1>
+            <p class="text-sm text-muted mt-1">Words you miss in quizzes stay here until you answer them correctly <strong>twice in a row</strong>.</p>
+          </div>
+          ${keys.length > 0 ? `<button id="startReviewQuizBtn" class="px-6 py-3 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm shrink-0"><i class="fa-solid fa-play mr-2 text-xs"></i> Quiz All ${keys.length} Words</button>` : ''}
+        </div>
+        ${keys.length === 0 ? `
+          <div class="bg-white rounded-2xl border border-parchment p-12 text-center shadow-sm max-w-xl mx-auto">
+            <div class="w-16 h-16 rounded-full bg-forest-light text-forest flex items-center justify-center text-2xl mx-auto mb-4"><i class="fa-solid fa-circle-check"></i></div>
+            <h2 class="font-display font-bold text-2xl text-ink mb-2">Your Review Queue is Clear!</h2>
+            <p class="text-sm text-muted mb-6">Any vocabulary word you miss during chapter quizzes will automatically appear here for targeted practice.</p>
+            <button id="goLibFromReview" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition">Browse Classic Library</button>
+          </div>
+        ` : `
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${keys.map(k => {
+              const info = state.reviewQueue[k];
+              const v = findVocabByKey(k);
+              if (!v) return '';
+              return `
+                <div class="bg-white rounded-2xl border border-burgundy/20 p-5 shadow-sm flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">${v.pos} • ${v.bookTitle}</span>
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold-soft text-[#7E6211]">${info.streak || 0}/2 streak</span>
+                    </div>
+                    <h3 class="font-display font-bold text-2xl text-burgundy">${v.word}</h3>
+                    <p class="text-sm text-ink mt-2 leading-relaxed">${v.def}</p>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-parchment flex items-center justify-between text-xs text-muted">
+                    <span>Missed ${info.misses || 1} time${(info.misses || 1) === 1 ? '' : 's'}</span>
+                    <button class="remove-review-btn text-burgundy font-semibold hover:underline" data-key="${k}">Mark Mastered</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+
+      document.getElementById('goLibFromReview')?.addEventListener('click', () => { currentView = 'library'; render(); });
+      document.getElementById('startReviewQuizBtn')?.addEventListener('click', () => { initReviewQuiz(); render(); });
+      document.querySelectorAll('.remove-review-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.getAttribute('data-key');
+          delete state.reviewQueue[k];
+          state.masteredWords[k] = true;
+          persist();
+          showToast(`Marked "${k}" as mastered!`, 'fa-award', 'text-gold');
+          render();
+        });
+      });
+    }
+
+    // ---- VIEW 5: DASHBOARD ----
+    function renderDashboard(container) {
+      const masteredCount = Object.keys(state.masteredWords).length;
+      const pct = TOTAL_WORDS_COUNT ? Math.round((masteredCount / TOTAL_WORDS_COUNT) * 100) : 0;
+      const doneChaptersCount = Object.keys(state.completedChapters).length;
+      const reviewCount = Object.keys(state.reviewQueue).length;
+
+      container.innerHTML = `
+        <div class="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div class="text-xs font-semibold uppercase tracking-widest text-burgundy mb-1">Progress &amp; Mastery</div>
+            <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink">SAT Mastery Dashboard</h1>
+          </div>
+          <button id="resetProgressBtn" class="text-xs font-medium text-muted hover:text-red-700 underline w-fit">Reset all progress</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div class="bg-white rounded-2xl border border-parchment p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">SAT Words Mastered</div>
+            <div class="font-display font-bold text-3xl text-forest">${masteredCount}<span class="text-lg text-muted font-normal"> / ${TOTAL_WORDS_COUNT}</span></div>
+            <div class="text-xs font-semibold text-forest mt-1">${pct}% of curriculum</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-parchment p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Chapters Completed</div>
+            <div class="font-display font-bold text-3xl text-ink">${doneChaptersCount}<span class="text-lg text-muted font-normal"> / ${TOTAL_CHAPTERS_COUNT}</span></div>
+            <div class="text-xs text-muted mt-1">Lesson checkpoints</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-parchment p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Review Queue</div>
+            <div class="font-display font-bold text-3xl text-burgundy">${reviewCount}</div>
+            <div class="text-xs text-muted mt-1">Words to reinforce</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-parchment p-5 shadow-sm">
+            <div class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Study Streak</div>
+            <div class="font-display font-bold text-3xl text-amber-600">${state.streak} <span class="text-lg text-muted font-normal">day${state.streak === 1 ? '' : 's'}</span></div>
+            <div class="text-xs text-muted mt-1">Keep reading daily</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-parchment p-6 sm:p-8 shadow-sm">
+          <h2 class="font-display font-bold text-2xl text-ink mb-5">Mastery by Classic</h2>
+          <div class="space-y-5">
+            ${LIBRARY_DATA.map(book => {
+              const totalWords = book.chapters.reduce((s, c) => s + c.vocab.length, 0);
+              const masteredInBook = book.chapters.reduce((s, c) => s + c.vocab.filter(v => state.masteredWords[v.word.toLowerCase()]).length, 0);
+              const doneCh = book.chapters.filter(c => state.completedChapters[c.id]).length;
+              const bookPct = Math.round((masteredInBook / totalWords) * 100);
+              return `
+                <div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <div>
+                      <span class="font-display font-bold text-lg text-ink">${book.title}</span>
+                      <span class="text-xs text-muted ml-2">by ${book.author} • ${doneCh}/${book.chapters.length} chapters done</span>
+                    </div>
+                    <span class="text-sm font-semibold ${bookPct === 100 ? 'text-forest' : 'text-ink'}">${masteredInBook}/${totalWords} words (${bookPct}%)</span>
+                  </div>
+                  <div class="w-full h-2.5 bg-parchment rounded-full overflow-hidden">
+                    <div class="h-full bg-forest rounded-full transition-all duration-500" style="width:${bookPct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        state = defaultState();
+        persist();
+        showToast('All study progress has been reset.', 'fa-rotate-left', 'text-paper');
+        render();
+      });
+    }
+
+    // ---- VIEW 6: ACCOUNT PROFILE ----
+    function renderProfile(container) {
+      if (!currentUser) {
+        currentView = 'library';
+        openAuthModal('signin');
+        return render();
+      }
+      const masteredCount = Object.keys(state.masteredWords).length;
+      const doneChaptersCount = Object.keys(state.completedChapters).length;
+      const summariesCount = Object.keys(state.summaries).length;
+      const createdDate = currentUser.createdAt ? new Date(currentUser.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : 'Today';
+      const localAccountsCount = Object.keys(getLocalRegistry()).length;
+
+      container.innerHTML = `
+        <div class="max-w-3xl mx-auto">
+          <div class="mb-6 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-widest text-burgundy mb-1">Account Profile</div>
+              <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink">${currentUser.displayName || 'Scholar'}</h1>
+            </div>
+            <button id="signOutProfileBtn" class="px-4 py-2 rounded-xl border border-burgundy/30 text-burgundy hover:bg-burgundy hover:text-paper text-sm font-semibold transition flex items-center gap-2">
+              <i class="fa-solid fa-right-from-bracket text-xs"></i> Sign Out
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-parchment p-6 sm:p-8 shadow-sm mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pb-6 border-b border-parchment">
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Email Address</div>
+                <div class="text-sm font-medium text-ink">${currentUser.email}</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Member Since</div>
+                <div class="text-sm font-medium text-ink">${createdDate}</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Storage Sync</div>
+                <div class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${currentUser.provider === 'firebase' ? 'bg-forest-light text-forest' : 'bg-gold-soft text-[#7E6211]'}">
+                  <i class="fa-solid ${currentUser.provider === 'firebase' ? 'fa-cloud-check' : 'fa-hard-drive'}"></i>
+                  ${currentUser.provider === 'firebase' ? 'Cloud Synced (Firebase)' : `Saved Locally (${localAccountsCount} account${localAccountsCount === 1 ? '' : 's'} stored)`}
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-muted mb-1">Study Streak</div>
+                <div class="text-sm font-semibold text-amber-600"><i class="fa-solid fa-fire mr-1"></i>${state.streak} Day${state.streak === 1 ? '' : 's'}</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 pt-6 text-center">
+              <div>
+                <div class="font-display font-bold text-2xl sm:text-3xl text-forest">${masteredCount}</div>
+                <div class="text-xs text-muted mt-0.5">Words Mastered</div>
+              </div>
+              <div>
+                <div class="font-display font-bold text-2xl sm:text-3xl text-ink">${doneChaptersCount}</div>
+                <div class="text-xs text-muted mt-0.5">Chapters Done</div>
+              </div>
+              <div>
+                <div class="font-display font-bold text-2xl sm:text-3xl text-burgundy">${summariesCount}</div>
+                <div class="text-xs text-muted mt-0.5">Saved Summaries</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-center">
+            <button id="profileToDashBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition">
+              View SAT Mastery Dashboard <i class="fa-solid fa-arrow-right ml-1.5 text-xs"></i>
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('signOutProfileBtn').addEventListener('click', handleSignOut);
+      document.getElementById('profileToDashBtn').addEventListener('click', () => { currentView = 'dashboard'; render(); });
+    }
+
+    // ---- VIEW 7: ARCADE VOCAB GAME (LEXICON BLITZ) ----
+    function renderGames(container) {
+      const highScore = parseInt(localStorage.getItem('lexiclassic_highscore_v1') || '0', 10);
+      const bookOptions = [
+        { id: 'all', title: 'All Classics (75 SAT Words)' },
+        ...LIBRARY_DATA.map(b => ({ id: b.id, title: b.title }))
+      ];
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-widest text-burgundy mb-1"><i class="fa-solid fa-gamepad mr-1"></i> Arcade Study Mode</div>
+              <h1 class="font-display font-bold text-3xl sm:text-4xl text-ink">Lexicon Blitz</h1>
+              <p class="text-sm text-muted mt-1">Catch the falling SAT word that matches the definition before it hits the bottom!</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="bg-gold-soft border border-gold/30 rounded-xl px-4 py-2 text-center">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-[#7E6211]">High Score</div>
+                <div id="gameHighScore" class="font-display font-bold text-xl text-ink">${highScore}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls Bar -->
+          <div class="bg-white rounded-2xl border border-parchment p-4 shadow-sm mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label for="gameDeckSelect" class="text-xs font-semibold uppercase tracking-wider text-muted">Deck:</label>
+              <select id="gameDeckSelect" class="rounded-xl border border-parchment bg-paper px-3 py-2 text-sm font-medium text-ink focus:outline-none focus:ring-2 focus:ring-burgundy/30">
+                ${bookOptions.map(o => `<option value="${o.id}">${o.title}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex items-center gap-4 text-sm font-semibold">
+              <span class="text-ink">Score: <strong id="gameScore" class="text-burgundy">0</strong></span>
+              <span class="text-ink">Combo: <strong id="gameCombo" class="text-forest">x1</strong></span>
+              <span id="gameLives" class="text-burgundy tracking-wider">
+                <i class="fa-solid fa-heart"></i>
+                <i class="fa-solid fa-heart"></i>
+                <i class="fa-solid fa-heart"></i>
+              </span>
+            </div>
+            <button id="startGameBtn" class="px-5 py-2.5 rounded-xl bg-burgundy text-paper text-sm font-semibold hover:bg-burgundy-dark transition shadow-sm flex items-center gap-2">
+              <i class="fa-solid fa-play text-xs"></i> Play Game
+            </button>
+          </div>
+
+          <!-- Game Arena -->
+          <div class="relative rounded-2xl overflow-hidden border-2 border-[#3E2723] shadow-xl bg-gradient-to-b from-[#1E242B] via-[#2A313A] to-[#1A1614]" style="height: 460px;">
+            <!-- Target Definition Banner -->
+            <div id="gamePromptBanner" class="hidden absolute top-0 inset-x-0 z-20 bg-paper/95 backdrop-blur-sm border-b-2 border-gold px-5 py-3 text-center shadow-md">
+              <div class="text-[10px] font-bold uppercase tracking-widest text-burgundy mb-0.5">Click the word that means:</div>
+              <div id="gameTargetDef" class="font-serif text-sm sm:text-base font-medium text-ink leading-snug"></div>
+            </div>
+
+            <!-- Falling Words Layer -->
+            <div id="gameArenaLayer" class="absolute inset-0 overflow-hidden"></div>
+
+            <!-- Start / Game Over Overlay -->
+            <div id="gameOverlay" class="absolute inset-0 z-30 bg-ink/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6">
+              <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-burgundy to-burgundy-dark border border-gold/40 text-gold flex items-center justify-center text-3xl mb-4 shadow-lg">
+                <i class="fa-solid fa-bolt"></i>
+              </div>
+              <h2 id="gameOverlayTitle" class="font-display font-bold text-3xl text-paper mb-2">Ready to Play?</h2>
+              <p id="gameOverlayDesc" class="text-sm text-paper/80 max-w-md mb-6 leading-relaxed">
+                Three scrolls will fall from the sky. Click or tap the SAT word that matches the definition at the top to rack up combo points! Missed words are saved to your Review Queue.
+              </p>
+              <button id="overlayStartBtn" class="px-7 py-3.5 rounded-xl bg-gold text-ink text-sm font-bold hover:bg-amber-400 transition shadow-lg flex items-center gap-2">
+                <i class="fa-solid fa-play text-xs"></i> Start Lexicon Blitz
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const startGame = () => {
+        const deckId = document.getElementById('gameDeckSelect').value;
+        let pool = ALL_VOCAB;
+        if (deckId !== 'all') {
+          pool = ALL_VOCAB.filter(v => v.bookId === deckId);
+        }
+        if (pool.length < 4) pool = ALL_VOCAB;
+
+        gameState = {
+          active: true,
+          pool,
+          score: 0,
+          combo: 0,
+          lives: 3,
+          wave: 0,
+          speed: 0.42, // pixels per frame at 60fps scaled
+          target: null,
+          entities: [],
+          lastTime: performance.now()
+        };
+
+        document.getElementById('gameOverlay').classList.add('hidden');
+        document.getElementById('gamePromptBanner').classList.remove('hidden');
+        updateGameHUD();
+        spawnWave();
+        stopGameLoop();
+        gameLoopId = requestAnimationFrame(stepGame);
+      };
+
+      document.getElementById('startGameBtn').addEventListener('click', startGame);
+      document.getElementById('overlayStartBtn').addEventListener('click', startGame);
+
+      function updateGameHUD() {
+        if (!gameState) return;
+        document.getElementById('gameScore').textContent = gameState.score;
+        const mult = Math.min(4, 1 + Math.floor(gameState.combo / 3));
+        document.getElementById('gameCombo').textContent = `x${mult}`;
+        const hearts = [];
+        for (let i = 0; i < 3; i++) {
+          hearts.push(`<i class="fa-${i < gameState.lives ? 'solid' : 'regular'} fa-heart ${i < gameState.lives ? 'text-red-500' : 'text-muted/40'}"></i>`);
+        }
+        document.getElementById('gameLives').innerHTML = hearts.join(' ');
+      }
+
+      function spawnWave() {
+        if (!gameState || !gameState.active) return;
+        const arena = document.getElementById('gameArenaLayer');
+        if (!arena) return;
+        arena.innerHTML = '';
+
+        gameState.wave++;
+        gameState.speed = 0.52 + Math.min(1.4, gameState.wave * 0.06);
+
+        const target = gameState.pool[Math.floor(Math.random() * gameState.pool.length)];
+        gameState.target = target;
+        document.getElementById('gameTargetDef').textContent = `"${target.def}"`;
+
+        const distractors = shuffle(ALL_VOCAB.filter(v => v.wordKey !== target.wordKey)).slice(0, 2);
+        const choices = shuffle([target, ...distractors]);
+
+        const lanes = [14, 48, 76]; // percent from left
+        gameState.entities = choices.map((item, idx) => {
+          const el = document.createElement('button');
+          el.className = 'absolute z-10 px-4 py-2.5 rounded-xl bg-gradient-to-b from-[#FAF8F5] to-[#EDE3D2] border-2 border-gold/70 text-ink font-display font-bold text-base sm:text-lg shadow-lg hover:scale-105 hover:border-burgundy active:scale-95 transition-transform cursor-pointer select-none whitespace-nowrap';
+          el.style.left = `${lanes[idx]}%`;
+          el.style.transform = 'translateX(-50%)';
+          const startY = 82 - (idx * 18); // slight stagger
+          el.style.top = `${startY}px`;
+          el.textContent = item.word;
+
+          el.addEventListener('click', () => handleWordClick(item, el));
+          arena.appendChild(el);
+
+          return { item, el, y: startY, dead: false };
+        });
+      }
+
+      function handleWordClick(item, el) {
+        if (!gameState || !gameState.active) return;
+
+        if (item.wordKey === gameState.target.wordKey) {
+          gameState.combo++;
+          const mult = Math.min(4, 1 + Math.floor(gameState.combo / 3));
+          gameState.score += 100 * mult;
+          state.masteredWords[item.wordKey] = true;
+          persist();
+
+          el.classList.remove('from-[#FAF8F5]', 'to-[#EDE3D2]', 'border-gold/70');
+          el.classList.add('bg-forest', 'text-white', 'border-forest');
+          showToast(`+${100 * mult} pts! "${item.word}" mastered`, 'fa-bolt', 'text-gold');
+          updateGameHUD();
+          setTimeout(() => spawnWave(), 240);
+        } else {
+          loseLife(gameState.target, `Wrong word! "${gameState.target.word}" was correct.`);
+        }
+      }
+
+      function loseLife(targetWord, msg) {
+        if (!gameState || !gameState.active) return;
+        gameState.lives--;
+        gameState.combo = 0;
+        if (targetWord) {
+          state.reviewQueue[targetWord.wordKey] = {
+            streak: 0,
+            misses: (state.reviewQueue[targetWord.wordKey]?.misses || 0) + 1,
+            lastMissed: Date.now()
+          };
+          persist();
+        }
+        updateGameHUD();
+        showToast(msg, 'fa-heart-crack', 'text-red-400');
+
+        if (gameState.lives <= 0) {
+          endGame();
+        } else {
+          spawnWave();
+        }
+      }
+
+      function endGame() {
+        gameState.active = false;
+        stopGameLoop();
+        const prevHigh = parseInt(localStorage.getItem('lexiclassic_highscore_v1') || '0', 10);
+        if (gameState.score > prevHigh) {
+          localStorage.setItem('lexiclassic_highscore_v1', String(gameState.score));
+          document.getElementById('gameHighScore').textContent = gameState.score;
+        }
+        document.getElementById('gamePromptBanner').classList.add('hidden');
+        document.getElementById('gameOverlayTitle').textContent = 'Game Over!';
+        document.getElementById('gameOverlayDesc').innerHTML = `Final Score: <strong class="text-gold text-lg">${gameState.score}</strong><br>Wave Reached: <strong>${gameState.wave}</strong>. Any missed words were added to your Review Queue.`;
+        document.getElementById('overlayStartBtn').innerHTML = '<i class="fa-solid fa-rotate-right text-xs"></i> Play Again';
+        document.getElementById('gameOverlay').classList.remove('hidden');
+      }
+
+      function stepGame(now) {
+        if (!gameState || !gameState.active) return;
+        const dt = Math.min(48, now - gameState.lastTime) / 16.67;
+        gameState.lastTime = now;
+
+        const arena = document.getElementById('gameArenaLayer');
+        const bottomLimit = (arena ? arena.clientHeight : 460) - 48;
+
+        for (const ent of gameState.entities) {
+          ent.y += gameState.speed * dt;
+          ent.el.style.top = `${ent.y}px`;
+          if (ent.y >= bottomLimit && ent.item.wordKey === gameState.target.wordKey) {
+            loseLife(gameState.target, `Too slow! "${gameState.target.word}" hit the bottom.`);
+            return;
+          }
+        }
+        gameLoopId = requestAnimationFrame(stepGame);
+      }
+    }
+
+    /*************************************************************************
+     * 5. AUTH MODAL LOGIC
+     *************************************************************************/
+    const authModal = document.getElementById('authModal');
+    const authForm = document.getElementById('authForm');
+    const authErrorBox = document.getElementById('authErrorBox');
+    const authNameWrap = document.getElementById('authNameWrap');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authTabSignIn = document.getElementById('authTabSignIn');
+    const authTabSignUp = document.getElementById('authTabSignUp');
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      authErrorBox.classList.add('hidden');
+      if (mode === 'signup') {
+        authNameWrap.classList.remove('hidden');
+        document.getElementById('authModalTitle').textContent = 'Create Your Account';
+        authSubmitBtn.innerHTML = '<span>Create Account</span>';
+        authTabSignUp.classList.add('border-burgundy', 'text-burgundy');
+        authTabSignUp.classList.remove('border-transparent', 'text-muted');
+        authTabSignIn.classList.remove('border-burgundy', 'text-burgundy');
+        authTabSignIn.classList.add('border-transparent', 'text-muted');
+      } else {
+        authNameWrap.classList.add('hidden');
+        document.getElementById('authModalTitle').textContent = 'Welcome Back';
+        authSubmitBtn.innerHTML = '<span>Sign In</span>';
+        authTabSignIn.classList.add('border-burgundy', 'text-burgundy');
+        authTabSignIn.classList.remove('border-transparent', 'text-muted');
+        authTabSignUp.classList.remove('border-burgundy', 'text-burgundy');
+        authTabSignUp.classList.add('border-transparent', 'text-muted');
+      }
+    }
+
+    function openAuthModal(mode = 'signin') { setAuthMode(mode); authModal.classList.remove('hidden'); }
+    function closeAuthModal() { authModal.classList.add('hidden'); }
+    function showAuthError(msg) { authErrorBox.textContent = msg; authErrorBox.classList.remove('hidden'); }
+
+    function friendlyAuthError(code) {
+      const map = {
+        'auth/email-already-in-use': 'An account with this email already exists. Try signing in instead.',
+        'auth/invalid-email': 'Please enter a valid email address.',
+        'auth/weak-password': 'Password should be at least 6 characters long.',
+        'auth/user-not-found': 'No account found with this email address.',
+        'auth/wrong-password': 'Incorrect password. Please try again.',
+        'auth/invalid-credential': 'Invalid email or password. Please check and try again.'
+      };
+      return map[code] || 'Authentication failed. Please check your details and try again.';
+    }
+
+    authTabSignIn.addEventListener('click', () => setAuthMode('signin'));
+    authTabSignUp.addEventListener('click', () => setAuthMode('signup'));
+    document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+    document.getElementById('continueGuestBtn').addEventListener('click', closeAuthModal);
+    document.getElementById('headerAuthBtn').addEventListener('click', () => {
+      if (currentUser) { currentView = 'profile'; render(); }
+      else openAuthModal('signin');
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      authErrorBox.classList.add('hidden');
+      const displayName = document.getElementById('authNameInput').value.trim();
+      const email = document.getElementById('authEmailInput').value.trim().toLowerCase();
+      const password = document.getElementById('authPasswordInput').value;
+
+      if (authMode === 'signup' && !displayName) return showAuthError('Please enter your display name.');
+
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Please wait...</span>';
+
+      try {
+        const fb = window.LexiFirebase;
+        if (fb && fb.available) {
+          if (authMode === 'signup') {
+            const cred = await fb.createUserWithEmailAndPassword(fb.auth, email, password);
+            await fb.updateProfile(cred.user, { displayName });
+            const now = new Date().toISOString();
+            currentUser = { uid: cred.user.uid, email, displayName, createdAt: now, lastLogin: now, provider: 'firebase' };
+            await syncProgressToCloud(state);
+            showToast(`Welcome to LexiClassic, ${displayName}!`, 'fa-award', 'text-gold');
+          } else {
+            const cred = await fb.signInWithEmailAndPassword(fb.auth, email, password);
+            const cloudData = await loadProgressFromCloud(cred.user.uid);
+            currentUser = {
+              uid: cred.user.uid, email: cred.user.email,
+              displayName: cred.user.displayName || cloudData?.displayName || email.split('@')[0],
+              createdAt: cloudData?.createdAt || new Date().toISOString(),
+              lastLogin: new Date().toISOString(), provider: 'firebase'
+            };
+            if (cloudData?.progress) state = { ...defaultState(), ...cloudData.progress };
+            showToast(`Welcome back, ${currentUser.displayName}!`, 'fa-circle-check', 'text-gold');
+          }
+        } else {
+          const registry = getLocalRegistry();
+          const now = new Date().toISOString();
+          if (authMode === 'signup') {
+            if (registry[email]) throw { code: 'auth/email-already-in-use' };
+            registry[email] = { uid: 'local_' + Date.now(), email, displayName, passwordHash: btoa(password), createdAt: now, lastLogin: now, progress: state };
+            saveLocalRegistry(registry);
+            localStorage.setItem(ACTIVE_ACCOUNT_KEY, email);
+            currentUser = { ...registry[email], provider: 'local' };
+            showToast(`Account created & saved for ${displayName}!`, 'fa-award', 'text-gold');
+          } else {
+            const acct = registry[email];
+            if (!acct) throw { code: 'auth/user-not-found' };
+            if (acct.passwordHash !== btoa(password)) throw { code: 'auth/wrong-password' };
+            acct.lastLogin = now;
+            saveLocalRegistry(registry);
+            localStorage.setItem(ACTIVE_ACCOUNT_KEY, email);
+            currentUser = { ...acct, provider: 'local' };
+            state = { ...defaultState(), ...(acct.progress || {}) };
+            showToast(`Welcome back, ${acct.displayName}!`, 'fa-circle-check', 'text-gold');
+          }
+        }
+        closeAuthModal();
+        authForm.reset();
+        updateHeaderMetrics();
+        render();
+      } catch (err) {
+        showAuthError(friendlyAuthError(err?.code));
+      } finally {
+        authSubmitBtn.disabled = false;
+        setAuthMode(authMode);
+      }
+    });
+
+    async function handleSignOut() {
+      const fb = window.LexiFirebase;
+      if (fb && fb.available && currentUser?.provider === 'firebase') {
+        try { await fb.signOut(fb.auth); } catch (e) {}
+      }
+      localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+      currentUser = null;
+      state = loadState();
+      currentView = 'library';
+      showToast('Signed out successfully.', 'fa-right-from-bracket', 'text-paper');
+      render();
+    }
+
+    window.__onLexiFirebaseReady = function () {
+      const fb = window.LexiFirebase;
+      if (fb && fb.available) {
+        fb.onAuthStateChanged(fb.auth, async (user) => {
+          if (user && !currentUser) {
+            const cloudData = await loadProgressFromCloud(user.uid);
+            currentUser = {
+              uid: user.uid, email: user.email,
+              displayName: user.displayName || cloudData?.displayName || user.email.split('@')[0],
+              createdAt: cloudData?.createdAt || new Date().toISOString(),
+              lastLogin: new Date().toISOString(), provider: 'firebase'
+            };
+            if (cloudData?.progress) state = { ...defaultState(), ...cloudData.progress };
+            updateHeaderMetrics();
+            render();
+          }
+        });
+      } else {
+        const activeEmail = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+        if (activeEmail) {
+          const acct = getLocalRegistry()[activeEmail];
+          if (acct) {
+            currentUser = { ...acct, provider: 'local' };
+            state = { ...defaultState(), ...(acct.progress || {}) };
+            updateHeaderMetrics();
+            render();
+          }
+        }
+      }
+    };
+
+    /*************************************************************************
+     * 6. NAVIGATION & INIT
+     *************************************************************************/
+    document.getElementById('brandBtn').addEventListener('click', () => {
+      currentView = 'library'; quizSession = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentView = btn.getAttribute('data-nav'); quizSession = null; render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    render();
+    if (window.LexiFirebase) window.__onLexiFirebaseReady();
+  </script>
+</body>
+</html>
